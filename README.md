@@ -20,18 +20,10 @@ The same `jobdisco` executable is both CLI and daemon. `daemonkit` owns lifecycl
 ## Build
 
 The project pins the exact `ccdl` and `daemonkit` revisions used during implementation.
-`ccdl` is private, so Cargo's Git CLI needs access to your GitHub credentials.
 
 ```bash
-cargo build --release
-./target/release/jobdisco --help
-```
-
-If the three repositories are checked out side by side, you can replace the two Git dependencies in `Cargo.toml` with:
-
-```toml
-ccdl = { path = "../ccdl/crates/ccdl", features = ["table"] }
-daemonkit = { path = "../daemonkit/daemonkit" }
+cargo install --path .
+jobdisco --help
 ```
 
 ## First run
