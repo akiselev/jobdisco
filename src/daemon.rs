@@ -1,8 +1,8 @@
 use crate::{browser::BrowserPool, config::{AppPaths,RuntimeConfig}, db::Db, http::HttpFetcher, rpc::{dispatch,read_frame,write_frame,RpcRequest,RpcResponse}, scanner::Scanner};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use daemonkit::{Bootstrap, Compatibility, Daemon, DaemonSpec, InstanceStatus, RepairOutcome, Spawn, StopOutcome};
 use futures::Stream;
-use std::{future::poll_fn, io, pin::Pin};
+use std::{future::poll_fn, io};
 
 const APP_ID:&str="com.akiselev.jobdisco.scanner";
 

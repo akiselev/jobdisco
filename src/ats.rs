@@ -8,7 +8,17 @@ use url::Url;
 pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDraft> {
     let url = Url::parse(value).ok()?;
     let host = url.host_str()?.to_ascii_lowercase();
-    let parts = url.path_segments()?.filter(|p| !p.is_empty()).collect::<Vec<_>>();
+    let mut parts = url.path_segments()?.filter(|p| !p.is_empty()).collect::<Vec<_>>();
+    // Common Crawl and page scans surface asset/crawler URLs (robots.txt,
+    // favicon.ico, sitemaps, images). Those path segments are never tenant
+    // keys, so drop file-like segments before detection.
+    let is_asset = |p: &str| {
+        let l = p.to_ascii_lowercase();
+        ["robots.txt", "favicon.ico", "sitemap.xml", ".well-known"].contains(&l.as_str()) ||
+        [".ico", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js", ".txt", ".xml", ".json", ".html", ".pdf", ".woff", ".woff2", ".ttf", ".mp4", ".zip"].iter().any(|e| l.ends_with(e))
+    };
+    parts.retain(|p| !is_asset(p));
+    if parts.is_empty() { return None; }
     let source = source.into();
     let make = |ats, key: String, careers_url: String, metadata: Value| TenantDraft {
         ats, tenant_key: key, careers_url, company_domain: None, company_name: None,
@@ -40,7 +50,19 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
         let key = parts[0].to_string(); return Some(make(AtsKind::Smartrecruiters, key.clone(), format!("https://careers.smartrecruiters.com/{key}"), Value::Null));
     }
     if host.ends_with(".myworkdayjobs.com") {
-        return Some(make(AtsKind::Workday, host.clone(), format!("{}://{host}", url.scheme()), Value::Null));
+        // Workday boards live under a site path (e.g. /Lateral-US); the bare
+        // host returns 406. URLs are <host>/<site> or <host>/<locale>/<site>,
+        // so skip a leading locale segment (en-US, de, zh_CN, ...) and take
+        // the site as part of the tenant key so multiple boards on one host
+        // do not collide.
+        let locale = |p: &str| {
+            let b = p.as_bytes();
+            b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1].is_ascii_alphabetic() &&
+            (b.len() == 2 || (b.len() == 5 && matches!(b[2], b'-' | b'_') && b[3].is_ascii_alphabetic() && b[4].is_ascii_alphabetic()))
+        };
+        let site = parts.iter().find(|p| !locale(p)).map(|p| format!("/{p}")).unwrap_or_default();
+        let key = format!("{host}{site}");
+        return Some(make(AtsKind::Workday, key, format!("{}://{host}{site}", url.scheme()), Value::Null));
     }
     None
 }

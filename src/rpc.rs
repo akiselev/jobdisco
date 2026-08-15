@@ -16,6 +16,7 @@ pub enum RpcRequest {
     TenantAddUrl { url: String, source: String },
     TenantImport { urls: Vec<String>, source: String },
     TenantMode { tenant: String, mode: FetchMode },
+    TenantRemove { tenants: Vec<String> },
     TenantScan { tenants: Vec<String> },
     ScanDue { limit: usize },
     CommonCrawl { selector: String, limit_per_family: usize, bulk: bool, only: Vec<String> },
@@ -55,6 +56,17 @@ pub async fn dispatch(scanner:&Scanner,req:RpcRequest)->Result<RpcResponse>{
             RpcResponse::success(tenants)
         }
         RpcRequest::TenantMode{tenant,mode}=>RpcResponse::success(scanner.db.set_tenant_fetch_mode(&tenant,mode)?),
+        RpcRequest::TenantRemove{tenants}=>{
+            let mut deleted=0usize; let mut missing=Vec::new();
+            for tenant in tenants {
+                match scanner.db.delete_tenant(&tenant) {
+                    Ok(0)=>missing.push(tenant),
+                    Ok(n)=>deleted+=n,
+                    Err(e)=>missing.push(format!("{tenant}: {e}")),
+                }
+            }
+            RpcResponse::success(serde_json::json!({"deleted":deleted,"missing":missing}))
+        }
         RpcRequest::TenantScan{tenants}=>RpcResponse::success(scanner.scan_ids(&tenants).await?),
         RpcRequest::ScanDue{limit}=>RpcResponse::success(scanner.scan_due(limit).await?),
         RpcRequest::CommonCrawl{selector,limit_per_family,bulk,only}=>RpcResponse::success(scanner.common_crawl(&selector,limit_per_family,bulk,&only).await?),

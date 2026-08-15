@@ -1507,6 +1507,7 @@ dependencies = [
  "daemonkit",
  "dashmap 6.2.1",
  "futures",
+ "libc",
  "rand 0.8.7",
  "regex",
  "reqwest",

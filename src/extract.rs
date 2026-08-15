@@ -82,10 +82,10 @@ fn is_jobposting_type(v: &Value) -> bool {
 }
 
 fn job_from_jsonld(v: &Value, page_url: &str) -> JobDraft {
-    let title = stringish(v.get("title")).unwrap_or_default();
-    let description = strip_html(&stringish(v.get("description")).unwrap_or_default());
-    let company = v.get("hiringOrganization").and_then(|o| o.get("name")).and_then(|v| stringish(Some(v))).unwrap_or_default();
-    let location = jsonld_location(v.get("jobLocation").or_else(|| v.get("applicantLocationRequirements")));
+    let title = decode_entities(&stringish(v.get("title")).unwrap_or_default());
+    let description = decode_entities(&strip_html(&stringish(v.get("description")).unwrap_or_default()));
+    let company = decode_entities(&v.get("hiringOrganization").and_then(|o| o.get("name")).and_then(|v| stringish(Some(v))).unwrap_or_default());
+    let location = jsonld_location(v.get("jobLocation").or_else(|| v.get("applicantLocationRequirements"))).map(|s| decode_entities(&s));
     let employment_type = stringish(v.get("employmentType"));
     let compensation = v.get("baseSalary").map(|x| compact_json(x));
     let published_at = stringish(v.get("datePosted"));
@@ -142,10 +142,10 @@ pub fn extract_detail_job(page_url: &str, html: &str) -> Option<JobDraft> {
         external_id: url_id(&canonical_url),
         canonical_url: canonical_url.clone(),
         apply_url: canonical_url,
-        company,
-        title,
-        description,
-        location,
+        company: decode_entities(&company),
+        title: decode_entities(&title),
+        description: decode_entities(&description),
+        location: location.map(|s| decode_entities(&s)),
         remote,
         department: None,
         employment_type: None,
@@ -211,3 +211,22 @@ fn dedup_jobs(jobs: &mut Vec<JobDraft>) {
     jobs.retain(|j| !j.title.trim().is_empty() && seen.insert((j.external_id.clone(), j.canonical_url.clone())));
 }
 fn html_unescape_url(s: &str) -> String { s.replace("&amp;", "&").replace("\\u002F", "/").replace("\\/", "/") }
+
+// Some boards (Workday) double-encode entities: the raw page carries
+// `&amp;amp;`, which scraper decodes once, leaving a literal `&amp;` in the
+// extracted text. Decode the common named entities a second time.
+fn decode_entities(s: &str) -> String {
+    const NAMES: &[(&str, &str)] = &[
+        ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""),
+        ("&apos;", "'"), ("&#39;", "'"), ("&rsquo;", "\u{2019}"), ("&lsquo;", "\u{2018}"),
+        ("&rdquo;", "\u{201D}"), ("&ldquo;", "\u{201C}"), ("&mdash;", "\u{2014}"),
+        ("&ndash;", "\u{2013}"), ("&hellip;", "\u{2026}"), ("&copy;", "\u{A9}"),
+        ("&reg;", "\u{AE}"), ("&trade;", "\u{2122}"), ("&eacute;", "\u{E9}"),
+        ("&egrave;", "\u{E8}"), ("&aacute;", "\u{E1}"), ("&iacute;", "\u{ED}"),
+        ("&oacute;", "\u{F3}"), ("&uacute;", "\u{FA}"), ("&ntilde;", "\u{F1}"),
+        ("&middot;", "\u{B7}"), ("&bull;", "\u{2022}"), ("&deg;", "\u{B0}"),
+    ];
+    let mut out = s.to_string();
+    for (from, to) in NAMES { if out.contains(from) { out = out.replace(from, to); } }
+    out
+}

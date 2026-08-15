@@ -10,12 +10,20 @@ fn detects_supported_tenants() {
         ("https://acme.jobs.personio.de/job/42", AtsKind::Personio, "acme"),
         ("https://apply.workable.com/acme/j/ABC", AtsKind::Workable, "acme"),
         ("https://careers.smartrecruiters.com/Acme", AtsKind::Smartrecruiters, "Acme"),
+        ("https://ghr.wd1.myworkdayjobs.com/Lateral-US", AtsKind::Workday, "ghr.wd1.myworkdayjobs.com/Lateral-US"),
     ];
     for (url, kind, key) in cases {
         let found = detect_tenant(url, "test").unwrap();
         assert_eq!(found.ats, kind);
         assert_eq!(found.tenant_key, key);
     }
+    // Workday site path must be preserved in the careers URL (bare host 406s).
+    let wd = detect_tenant("https://ghr.wd1.myworkdayjobs.com/en-US/Lateral-US/job/x", "test").unwrap();
+    assert_eq!(wd.careers_url, "https://ghr.wd1.myworkdayjobs.com/Lateral-US");
+    // Junk/asset segments are never tenants.
+    assert!(detect_tenant("https://jobs.lever.co/robots.txt", "test").is_none());
+    assert!(detect_tenant("https://jobs.lever.co/logo.png", "test").is_none());
+    assert!(detect_tenant("https://boards.greenhouse.io/favicon.ico", "test").is_none());
 }
 
 #[test]
@@ -61,4 +69,26 @@ fn extracts_detail_page_without_jsonld() {
     assert_eq!(job.location.as_deref(), Some("Remote — US"));
     assert_eq!(job.remote, Some(true));
     assert_eq!(job.canonical_url, "https://example.com/jobs/rust");
+}
+
+#[test]
+fn decodes_double_escaped_entities_in_detail_fallback() {
+    // Workday renders og:title with &amp;amp; (double-encoded): scraper decodes
+    // one level, leaving a literal `&amp;` that must be decoded again.
+    let html = r#"
+      <html><head>
+        <meta property="og:site_name" content="Bank of America">
+        <meta property="og:title" content="Credit Underwriter - Global Wealth &amp;amp; Investment Management">
+        <link rel="canonical" href="/jobs/x">
+      </head><body><main>
+        <h1>Credit Underwriter - Global Wealth &amp;amp; Investment Management</h1>
+        <div class="job-location">New York, NY &amp;amp; NJ</div>
+        <p>We are hiring an underwriter to work across our lending portfolio in a fast paced environment.</p>
+        <p>You will own the pipeline, collaborate with relationship managers, and drive decisions for clients.</p>
+        <p>The role requires attention to detail and experience with commercial lending products.</p>
+      </main></body></html>
+    "#;
+    let job = extract_detail_job("https://example.com/jobs/x", html).unwrap();
+    assert_eq!(job.title, "Credit Underwriter - Global Wealth & Investment Management");
+    assert_eq!(job.location.as_deref(), Some("New York, NY & NJ"));
 }

@@ -1,5 +1,5 @@
 use crate::config::ensure_parent;
-use crate::model::{AtsKind, CorpusStats, FetchMode, Job, JobDraft, JobQuery, JobStatus, Tenant, TenantDraft};
+use crate::model::{CorpusStats, FetchMode, Job, JobDraft, JobQuery, JobStatus, Tenant, TenantDraft};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
@@ -149,7 +149,8 @@ impl Db {
             "SELECT * FROM tenants ORDER BY last_seen_at DESC LIMIT ?1"
         };
         let mut stmt = conn.prepare(sql)?;
-        Ok(stmt.query_map([limit as i64], tenant_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = stmt.query_map([limit as i64], tenant_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn get_tenant(&self, id_or_key: &str) -> Result<Option<Tenant>> {
@@ -158,6 +159,17 @@ impl Db {
             return Ok(conn.query_row("SELECT * FROM tenants WHERE ats=?1 AND tenant_key=?2", params![ats, key], tenant_from_row).optional()?);
         }
         Ok(conn.query_row("SELECT * FROM tenants WHERE id=?1", [id_or_key], tenant_from_row).optional()?)
+    }
+
+    pub fn delete_tenant(&self, id_or_key: &str) -> Result<usize> {
+        let conn = self.connection()?;
+        let id = if let Some((ats, key)) = id_or_key.split_once(':') {
+            conn.query_row("SELECT id FROM tenants WHERE ats=?1 AND tenant_key=?2", params![ats, key], |r| r.get::<_, String>(0)).optional()?
+        } else {
+            conn.query_row("SELECT id FROM tenants WHERE id=?1 OR tenant_key=?2", params![id_or_key, id_or_key], |r| r.get::<_, String>(0)).optional()?
+        }.context("tenant not found")?;
+        // jobs.tenant_id has ON DELETE CASCADE; event history is retained.
+        Ok(conn.execute("DELETE FROM tenants WHERE id=?1", [&id])?)
     }
 
     pub fn set_tenant_fetch_mode(&self, id_or_key: &str, mode: FetchMode) -> Result<Tenant> {
@@ -184,7 +196,8 @@ impl Db {
             AND (blocked_until IS NULL OR blocked_until <= ?1)
           ORDER BY COALESCE(next_scan_at,'') ASC, last_seen_at DESC LIMIT ?2
         "#)?;
-        Ok(stmt.query_map(params![now, limit as i64], tenant_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = stmt.query_map(params![now, limit as i64], tenant_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn replace_tenant_jobs(&self, tenant: &Tenant, jobs: &[JobDraft]) -> Result<usize> {
@@ -217,18 +230,20 @@ impl Db {
 
         // A successful complete poll is authoritative for active membership.
         // Jobs omitted from this pass are marked inactive, but their workflow status/history is retained.
-        if jobs.is_empty() {
-            tx.execute("UPDATE jobs SET active=0 WHERE tenant_id=?1 AND active=1", [&tenant.id])?;
+        let deactivated = if jobs.is_empty() {
+            tx.execute("UPDATE jobs SET active=0 WHERE tenant_id=?1 AND active=1", [&tenant.id])?
         } else {
             let placeholders = (0..seen.len()).map(|i| format!("?{}", i + 2)).collect::<Vec<_>>().join(",");
             let sql = format!("UPDATE jobs SET active=0 WHERE tenant_id=?1 AND active=1 AND external_id NOT IN ({placeholders})");
             let mut values: Vec<rusqlite::types::Value> = vec![tenant.id.clone().into()];
             values.extend(seen.into_iter().map(Into::into));
-            tx.execute(&sql, rusqlite::params_from_iter(values))?;
-        }
+            tx.execute(&sql, rusqlite::params_from_iter(values))?
+        };
         tx.execute("UPDATE tenants SET active_job_count=?1,last_seen_at=?2 WHERE id=?3", params![jobs.len() as i64, now, tenant.id])?;
-        tx.execute("INSERT INTO events(entity_kind,entity_id,event,payload_json,at) VALUES('tenant',?1,'jobs_replaced',?2,?3)",
-                   params![tenant.id, serde_json::json!({"jobs": jobs.len(), "changed": changed}).to_string(), now])?;
+        if changed > 0 || deactivated > 0 {
+            tx.execute("INSERT INTO events(entity_kind,entity_id,event,payload_json,at) VALUES('tenant',?1,'jobs_replaced',?2,?3)",
+                       params![tenant.id, serde_json::json!({"jobs": jobs.len(), "changed": changed, "deactivated": deactivated}).to_string(), now])?;
+        }
         tx.commit()?;
         Ok(changed)
     }
@@ -260,8 +275,17 @@ impl Db {
           FROM jobs j JOIN tenants t ON t.id=j.tenant_id WHERE 1=1
         "#);
         let mut values: Vec<rusqlite::types::Value> = Vec::new();
-        if let Some(ref tenant) = q.tenant { sql.push_str(&format!(" AND (j.tenant_id=?{} OR t.tenant_key=?{})", values.len()+1, values.len()+1)); values.push(tenant.clone().into()); }
-        if let Some(status) = q.status { sql.push_str(&format!(" AND j.status=?{}", values.len()+1)); values.push(status.as_str().into()); }
+        if let Some(ref tenant) = q.tenant {
+            if let Some((ats, key)) = tenant.split_once(':') {
+                // Canonical `ats:key` reference (also accept a bare tenant UUID/key).
+                sql.push_str(&format!(" AND (j.tenant_id=?{} OR (t.ats=?{} AND t.tenant_key=?{}))", values.len()+1, values.len()+2, values.len()+3));
+                values.push(tenant.clone().into()); values.push(ats.to_string().into()); values.push(key.to_string().into());
+            } else {
+                sql.push_str(&format!(" AND (j.tenant_id=?{} OR t.tenant_key=?{})", values.len()+1, values.len()+1));
+                values.push(tenant.clone().into());
+            }
+        }
+        if let Some(status) = q.status { sql.push_str(&format!(" AND j.status=?{}", values.len()+1)); values.push(status.as_str().to_string().into()); }
         if let Some(active) = q.active { sql.push_str(&format!(" AND j.active=?{}", values.len()+1)); values.push((if active {1_i64}else{0_i64}).into()); }
         if let Some(ref text) = q.text {
             sql.push_str(&format!(" AND (j.title LIKE ?{} OR j.company LIKE ?{} OR j.description LIKE ?{})", values.len()+1, values.len()+1, values.len()+1));
@@ -270,7 +294,8 @@ impl Db {
         sql.push_str(&format!(" ORDER BY j.last_seen_at DESC LIMIT ?{}", values.len()+1));
         values.push((q.limit.max(1).min(100_000) as i64).into());
         let mut stmt = conn.prepare(&sql)?;
-        Ok(stmt.query_map(rusqlite::params_from_iter(values), job_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = stmt.query_map(rusqlite::params_from_iter(values), job_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn get_job(&self, id: &str) -> Result<Option<Job>> {

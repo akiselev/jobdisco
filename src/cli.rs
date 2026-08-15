@@ -36,6 +36,7 @@ pub enum TenantCommand {
     Import { file:String, #[arg(long,default_value="import")] source:String },
     Mode { tenant:String, #[arg(value_enum)] mode:FetchMode },
     Scan { tenants:Vec<String> },
+    Rm { #[arg(required=true)] tenants:Vec<String> },
 }
 
 #[derive(Subcommand,Debug)]
@@ -122,6 +123,7 @@ async fn run_tenant(command:TenantCommand,json:bool)->Result<()> {
         }
         TenantCommand::Mode{tenant,mode}=>rpc_print(RpcRequest::TenantMode{tenant,mode},json).await,
         TenantCommand::Scan{tenants}=>rpc_print(RpcRequest::TenantScan{tenants},json).await,
+        TenantCommand::Rm{tenants}=>rpc_print(RpcRequest::TenantRemove{tenants},json).await
     }
 }
 
@@ -133,7 +135,12 @@ async fn run_job(command:JobCommand,json:bool)->Result<()> {
         }
         JobCommand::Export(args)=>{
             let value=rpc(RpcRequest::JobList{query:job_query(&args)}).await?;
-            for item in value.as_array().context("job list is not an array")?{println!("{}",serde_json::to_string(item)?);} Ok(())
+            let mut out=std::io::BufWriter::new(std::io::stdout());
+            use std::io::Write;
+            for item in value.as_array().context("job list is not an array")?{
+                if let Err(e)=writeln!(out,"{}",serde_json::to_string(item)?){ if e.kind()==std::io::ErrorKind::BrokenPipe{return Ok(());} return Err(e.into()); }
+            }
+            out.flush()?; Ok(())
         }
         JobCommand::Get{id}=>rpc_print(RpcRequest::JobGet{id},json).await,
         JobCommand::Status{status,ids}=>rpc_print(RpcRequest::JobStatus{ids,status},json).await,

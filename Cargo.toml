@@ -17,6 +17,7 @@ daemonkit = { git = "https://github.com/akiselev/daemonkit.git", package = "daem
 ccdl = { git = "https://github.com/akiselev/ccdl.git", rev = "be7bd1ee7e93bc123d754abc2d1f196645a78029", package = "ccdl", features = ["table"] }
 dashmap = "6.1"
 futures = "0.3"
+libc = "0.2"
 rand = "0.8"
 regex = "1.11"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "brotli", "deflate"] }
