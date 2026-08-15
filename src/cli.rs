@@ -55,6 +55,7 @@ pub struct JobListArgs {
     #[arg(long,value_enum)] pub status:Option<JobStatus>,
     #[arg(long,help="Include inactive/removed postings")] pub all:bool,
     #[arg(long)] pub query:Option<String>,
+    #[arg(long,help="Match a canonical or apply URL exactly")] pub url:Option<String>,
     #[arg(long,default_value_t=500)] pub limit:usize,
 }
 
@@ -167,7 +168,7 @@ async fn run_browser(command:BrowserCommand,json:bool)->Result<()> {
     };print_value(&value,json);Ok(())
 }
 
-fn job_query(args:&JobListArgs)->JobQuery{JobQuery{tenant:args.tenant.clone(),status:args.status,active:if args.all{None}else{Some(true)},text:args.query.clone(),limit:args.limit}}
+fn job_query(args:&JobListArgs)->JobQuery{JobQuery{tenant:args.tenant.clone(),status:args.status,active:if args.all{None}else{Some(true)},text:args.query.clone(),url:args.url.clone(),limit:args.limit}}
 async fn rpc(request:RpcRequest)->Result<serde_json::Value>{daemon::unwrap_response(daemon::call(request).await?)}
 async fn rpc_print(request:RpcRequest,json:bool)->Result<()>{let value=rpc(request).await?;print_value(&value,json);Ok(())}
 fn print_value(value:&serde_json::Value,_json:bool){println!("{}",serde_json::to_string_pretty(value).unwrap_or_else(|_|value.to_string()));}

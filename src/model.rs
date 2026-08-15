@@ -197,6 +197,7 @@ pub struct JobQuery {
     pub status: Option<JobStatus>,
     pub active: Option<bool>,
     pub text: Option<String>,
+    pub url: Option<String>,
     pub limit: usize,
 }
 

@@ -291,6 +291,10 @@ impl Db {
             sql.push_str(&format!(" AND (j.title LIKE ?{} OR j.company LIKE ?{} OR j.description LIKE ?{})", values.len()+1, values.len()+1, values.len()+1));
             values.push(format!("%{text}%").into());
         }
+        if let Some(ref url) = q.url {
+            sql.push_str(&format!(" AND (j.canonical_url=?{} OR j.apply_url=?{})", values.len()+1, values.len()+1));
+            values.push(url.clone().into()); values.push(url.clone().into());
+        }
         sql.push_str(&format!(" ORDER BY j.last_seen_at DESC LIMIT ?{}", values.len()+1));
         values.push((q.limit.max(1).min(100_000) as i64).into());
         let mut stmt = conn.prepare(&sql)?;
@@ -304,12 +308,14 @@ impl Db {
                           [id], job_from_row).optional()?)
     }
 
-    pub fn set_job_status(&self, ids: &[String], status: JobStatus) -> Result<usize> {
+    pub fn set_job_status(&self, ids: &[String], status: JobStatus) -> Result<(usize, Vec<String>)> {
         let mut conn = self.connection()?;
         let tx = conn.transaction()?;
         let now = ts(Utc::now());
         let mut changed = 0usize;
-        for id in ids {
+        let mut missing = Vec::new();
+        for reference in ids {
+            let Some(id) = resolve_job_id(&tx, reference)? else { missing.push(reference.clone()); continue; };
             let n = tx.execute("UPDATE jobs SET status=?1 WHERE id=?2", params![status.as_str(), id])?;
             changed += n;
             if n > 0 {
@@ -317,15 +323,16 @@ impl Db {
             }
         }
         tx.commit()?;
-        Ok(changed)
+        Ok((changed, missing))
     }
 
     pub fn tag_jobs(&self, ids: &[String], add: &[String], remove: &[String]) -> Result<usize> {
         let mut conn = self.connection()?;
         let tx = conn.transaction()?;
         let mut changed = 0;
-        for id in ids {
-            let raw: Option<String> = tx.query_row("SELECT tags_json FROM jobs WHERE id=?1", [id], |r| r.get(0)).optional()?;
+        for reference in ids {
+            let Some(id) = resolve_job_id(&tx, reference)? else { continue; };
+            let raw: Option<String> = tx.query_row("SELECT tags_json FROM jobs WHERE id=?1", [&id], |r| r.get(0)).optional()?;
             let Some(raw) = raw else { continue; };
             let mut tags: Vec<String> = serde_json::from_str(&raw).unwrap_or_default();
             tags.retain(|t| !remove.iter().any(|r| r.eq_ignore_ascii_case(t)));
@@ -338,8 +345,9 @@ impl Db {
         Ok(changed)
     }
 
-    pub fn set_job_note(&self, id: &str, note: Option<&str>) -> Result<bool> {
+    pub fn set_job_note(&self, reference: &str, note: Option<&str>) -> Result<bool> {
         let conn = self.connection()?;
+        let Some(id) = resolve_job_id(&conn, reference)? else { return Ok(false); };
         Ok(conn.execute("UPDATE jobs SET notes=?1 WHERE id=?2", params![note, id])? > 0)
     }
 
@@ -457,6 +465,10 @@ fn parsed(s: String) -> Result<DateTime<Utc>> { Ok(DateTime::parse_from_rfc3339(
 fn parse_ts(s: &str) -> Option<DateTime<Utc>> { DateTime::parse_from_rfc3339(s).ok().map(|v| v.with_timezone(&Utc)) }
 fn truncate(s: &str, max: usize) -> String { s.chars().take(max).collect() }
 fn short_hash(s: &str) -> String { let d = Sha256::digest(s.as_bytes()); format!("url_{}", &hex_bytes(&d)[..24]) }
+fn resolve_job_id(conn: &rusqlite::Connection, reference: &str) -> Result<Option<String>> {
+    Ok(conn.query_row("SELECT id FROM jobs WHERE id=?1 OR canonical_url=?2 OR apply_url=?3", params![reference, reference, reference], |r| r.get(0)).optional()?)
+}
+
 fn job_hash(job: &JobDraft) -> Result<String> {
     let mut h = Sha256::new();
     h.update(job.title.as_bytes()); h.update([0]); h.update(job.description.as_bytes()); h.update([0]);

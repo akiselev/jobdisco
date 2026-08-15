@@ -72,7 +72,10 @@ pub async fn dispatch(scanner:&Scanner,req:RpcRequest)->Result<RpcResponse>{
         RpcRequest::CommonCrawl{selector,limit_per_family,bulk,only}=>RpcResponse::success(scanner.common_crawl(&selector,limit_per_family,bulk,&only).await?),
         RpcRequest::JobList{query}=>RpcResponse::success(scanner.db.list_jobs(&query)?),
         RpcRequest::JobGet{id}=>RpcResponse::success(scanner.db.get_job(&id)?),
-        RpcRequest::JobStatus{ids,status}=>RpcResponse::success(serde_json::json!({"changed":scanner.db.set_job_status(&ids,status)?})),
+        RpcRequest::JobStatus{ids,status}=>{
+            let (changed,missing)=scanner.db.set_job_status(&ids,status)?;
+            RpcResponse::success(serde_json::json!({"changed":changed,"missing":missing}))
+        }
         RpcRequest::JobTag{ids,add,remove}=>RpcResponse::success(serde_json::json!({"changed":scanner.db.tag_jobs(&ids,&add,&remove)?})),
         RpcRequest::JobNote{id,note}=>RpcResponse::success(serde_json::json!({"changed":scanner.db.set_job_note(&id,note.as_deref())?})),
         RpcRequest::Discover{url,source,register_generic}=>RpcResponse::success(scanner.discover_url(&url,&source,register_generic).await?),
