@@ -121,24 +121,37 @@ impl Db {
     }
 
     pub fn upsert_tenant(&self, draft: &TenantDraft) -> Result<Tenant> {
-        let conn = self.connection()?;
+        self.upsert_tenants(std::slice::from_ref(draft))?.into_iter().next().context("tenant upsert produced no row")
+    }
+
+    /// Bulk upsert in a single transaction. Used by URL-list imports: one
+    /// autocommit statement per tenant starves the daemon at ~20k rows.
+    pub fn upsert_tenants(&self, drafts: &[TenantDraft]) -> Result<Vec<Tenant>> {
+        let mut conn = self.connection()?;
+        let tx = conn.transaction()?;
         let now = ts(Utc::now());
-        let id = format!("tenant_{}", Uuid::new_v4());
-        conn.execute(r#"
-          INSERT INTO tenants(id,ats,tenant_key,careers_url,company_domain,company_name,discovered_from,fetch_mode,first_seen_at,last_seen_at,metadata_json)
-          VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?9,?10)
-          ON CONFLICT(ats,tenant_key) DO UPDATE SET
-            careers_url=excluded.careers_url,
-            company_domain=COALESCE(excluded.company_domain,tenants.company_domain),
-            company_name=COALESCE(excluded.company_name,tenants.company_name),
-            last_seen_at=excluded.last_seen_at,
-            active=1,
-            metadata_json=CASE WHEN excluded.metadata_json='{}' THEN tenants.metadata_json ELSE excluded.metadata_json END
-        "#, params![id, draft.ats.as_str(), draft.tenant_key, draft.careers_url, draft.company_domain, draft.company_name,
-                    draft.discovered_from, draft.fetch_mode.as_str(), now, serde_json::to_string(&draft.metadata)?])?;
-        let tenant = conn.query_row("SELECT * FROM tenants WHERE ats=?1 AND tenant_key=?2", params![draft.ats.as_str(), draft.tenant_key], tenant_from_row)?;
-        self.event_conn(&conn, "tenant", &tenant.id, "discovered", Some(serde_json::json!({"source": draft.discovered_from, "ats": draft.ats, "tenant_key": draft.tenant_key})))?;
-        Ok(tenant)
+        let mut out = Vec::with_capacity(drafts.len());
+        for draft in drafts {
+            let id = format!("tenant_{}", Uuid::new_v4());
+            tx.execute(r#"
+              INSERT INTO tenants(id,ats,tenant_key,careers_url,company_domain,company_name,discovered_from,fetch_mode,first_seen_at,last_seen_at,metadata_json)
+              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?9,?10)
+              ON CONFLICT(ats,tenant_key) DO UPDATE SET
+                careers_url=excluded.careers_url,
+                company_domain=COALESCE(excluded.company_domain,tenants.company_domain),
+                company_name=COALESCE(excluded.company_name,tenants.company_name),
+                last_seen_at=excluded.last_seen_at,
+                active=1,
+                metadata_json=CASE WHEN excluded.metadata_json='{}' THEN tenants.metadata_json ELSE excluded.metadata_json END
+            "#, params![id, draft.ats.as_str(), draft.tenant_key, draft.careers_url, draft.company_domain, draft.company_name,
+                        draft.discovered_from, draft.fetch_mode.as_str(), now, serde_json::to_string(&draft.metadata)?])?;
+            let tenant = tx.query_row("SELECT * FROM tenants WHERE ats=?1 AND tenant_key=?2", params![draft.ats.as_str(), draft.tenant_key], tenant_from_row)?;
+            tx.execute("INSERT INTO events(entity_kind,entity_id,event,payload_json,at) VALUES('tenant',?1,'discovered',?2,?3)",
+                       params![tenant.id, serde_json::json!({"source": draft.discovered_from, "ats": draft.ats, "tenant_key": draft.tenant_key}).to_string(), now])?;
+            out.push(tenant);
+        }
+        tx.commit()?;
+        Ok(out)
     }
 
     pub fn list_tenants(&self, active_only: bool, limit: usize) -> Result<Vec<Tenant>> {

@@ -51,9 +51,8 @@ pub async fn dispatch(scanner:&Scanner,req:RpcRequest)->Result<RpcResponse>{
             RpcResponse::success(scanner.db.upsert_tenant(&draft)?)
         }
         RpcRequest::TenantImport{urls,source}=>{
-            let mut tenants=Vec::new();
-            for url in urls {if let Some(draft)=detect_tenant(&url,source.clone()){tenants.push(scanner.db.upsert_tenant(&draft)?);}}
-            RpcResponse::success(tenants)
+            let drafts: Vec<TenantDraft> = urls.iter().filter_map(|url| detect_tenant(url, source.clone())).collect();
+            RpcResponse::success(scanner.db.upsert_tenants(&drafts)?)
         }
         RpcRequest::TenantMode{tenant,mode}=>RpcResponse::success(scanner.db.set_tenant_fetch_mode(&tenant,mode)?),
         RpcRequest::TenantRemove{tenants}=>{
