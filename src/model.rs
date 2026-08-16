@@ -199,6 +199,12 @@ pub struct JobQuery {
     pub text: Option<String>,
     pub url: Option<String>,
     pub limit: usize,
+    pub offset: usize,
+    /// Keyset cursor (exclusive): only jobs strictly before `(last_seen_at, id)`
+    /// in the canonical `last_seen_at DESC, id DESC` order are returned.
+    /// Values are opaque strings matching the stored column text.
+    pub before_last_seen_at: Option<String>,
+    pub before_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

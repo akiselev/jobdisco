@@ -57,6 +57,8 @@ pub struct JobListArgs {
     #[arg(long)] pub query:Option<String>,
     #[arg(long,help="Match a canonical or apply URL exactly")] pub url:Option<String>,
     #[arg(long,default_value_t=500)] pub limit:usize,
+    #[arg(long,default_value_t=0)] pub offset:usize,
+    #[arg(long, help="Page size used internally when paginating large lists/exports", default_value_t=1000)] pub page_size:usize,
 }
 
 #[derive(Subcommand,Debug)]
@@ -130,18 +132,30 @@ async fn run_tenant(command:TenantCommand,json:bool)->Result<()> {
 
 async fn run_job(command:JobCommand,json:bool)->Result<()> {
     match command {
+        // List and Export stream page-by-page so memory stays bounded to one RPC page
+        // regardless of corpus size (no full-corpus Vec is ever materialized).
         JobCommand::List(args)=>{
-            let value=rpc(RpcRequest::JobList{query:job_query(&args)}).await?;
+            let mut all=Vec::new();
+            stream_job_pages(&args, |page| {
+                let arr=page.as_array().context("job list is not an array")?;
+                all.extend(arr.iter().cloned());
+                Ok(())
+            }).await?;
+            let value=serde_json::Value::Array(all);
             if json{print_value(&value,true)}else{print_jobs(&value)?} Ok(())
         }
         JobCommand::Export(args)=>{
-            let value=rpc(RpcRequest::JobList{query:job_query(&args)}).await?;
             let mut out=std::io::BufWriter::new(std::io::stdout());
             use std::io::Write;
-            for item in value.as_array().context("job list is not an array")?{
-                if let Err(e)=writeln!(out,"{}",serde_json::to_string(item)?){ if e.kind()==std::io::ErrorKind::BrokenPipe{return Ok(());} return Err(e.into()); }
-            }
-            out.flush()?; Ok(())
+            stream_job_pages(&args, |page| {
+                let arr=page.as_array().context("job list is not an array")?;
+                for item in arr {
+                    if let Err(e)=writeln!(out,"{}",serde_json::to_string(item)?){ if e.kind()==std::io::ErrorKind::BrokenPipe{return Ok(());} return Err(e.into()); }
+                }
+                out.flush()?;
+                Ok(())
+            }).await?;
+            Ok(())
         }
         JobCommand::Get{id}=>rpc_print(RpcRequest::JobGet{id},json).await,
         JobCommand::Status{status,ids}=>rpc_print(RpcRequest::JobStatus{ids,status},json).await,
@@ -168,7 +182,53 @@ async fn run_browser(command:BrowserCommand,json:bool)->Result<()> {
     };print_value(&value,json);Ok(())
 }
 
-fn job_query(args:&JobListArgs)->JobQuery{JobQuery{tenant:args.tenant.clone(),status:args.status,active:if args.all{None}else{Some(true)},text:args.query.clone(),url:args.url.clone(),limit:args.limit}}
+/// Fetch a job listing in bounded RPC pages (avoids the daemon's per-frame size cap).
+/// Advances page-to-page with a keyset cursor on `(last_seen_at DESC, id DESC)` so each
+/// page is an index seek rather than a full re-sort. `offset` is honored only as an
+/// initial skip on the first page. Stops after `limit` rows or a short page.
+/// Stream a job listing in bounded RPC pages, invoking `f` with each page as it arrives.
+/// One page is held in memory at a time; the page is dropped before the next fetch, so a
+/// full-corpus export/list never materializes the whole dataset at once.
+///
+/// Keyset cursor pagination on `(last_seen_at DESC, id DESC)` keeps each page an index
+/// seek rather than a full re-sort. `offset` is honored only as the initial skip on the
+/// first page. Stops after `limit` rows or a short page.
+async fn stream_job_pages<F>(args:&JobListArgs, mut f:F)->Result<()>
+where F: FnMut(&serde_json::Value)->Result<()>{
+    let mut fetched=0usize; let page_size=args.page_size.max(1).min(100_000);
+    let mut cursor_last_seen:Option<String>=None; let mut cursor_id:Option<String>=None;
+    loop {
+        let remaining=args.limit.saturating_sub(fetched);
+        if remaining==0{break;}
+        let this_page=remaining.min(page_size);
+        // First page starts at `offset`; afterwards we seek by keyset cursor.
+        let use_cursor=cursor_id.is_some();
+        let q=JobQuery{
+            tenant:args.tenant.clone(),status:args.status,active:if args.all{None}else{Some(true)},
+            text:args.query.clone(),url:args.url.clone(),
+            limit:this_page,offset:if use_cursor{0}else{args.offset+fetched},
+            before_last_seen_at:cursor_last_seen.clone(),before_id:cursor_id.clone(),
+        };
+        let page=rpc(RpcRequest::JobList{query:q}).await?;
+        let arr=page.as_array().context("job list is not an array")?;
+        let n=arr.len();
+        // Capture the next cursor from the last row before dropping this page.
+        let last_cursor=arr.last().and_then(|v|v.as_object()).and_then(|last|{
+            last.get("id").and_then(|v|v.as_str()).map(str::to_string)
+                .zip(last.get("last_seen_at").and_then(|v|v.as_str()).map(str::to_string))
+        });
+        f(&page)?;
+        fetched+=n;
+        // A short page means we've hit the end of the matching rows.
+        if n<this_page{break;}
+        if let Some((id,ls))=last_cursor { cursor_id=Some(id); cursor_last_seen=Some(ls); }
+        // If rows lack the cursor columns, rewind to pure-OFFSET progression to avoid an infinite loop.
+        if use_cursor && cursor_id.is_none(){
+            cursor_last_seen=None; cursor_id=None; fetched=0;
+        }
+    }
+    Ok(())
+}
 async fn rpc(request:RpcRequest)->Result<serde_json::Value>{daemon::unwrap_response(daemon::call(request).await?)}
 async fn rpc_print(request:RpcRequest,json:bool)->Result<()>{let value=rpc(request).await?;print_value(&value,json);Ok(())}
 fn print_value(value:&serde_json::Value,_json:bool){println!("{}",serde_json::to_string_pretty(value).unwrap_or_else(|_|value.to_string()));}

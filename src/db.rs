@@ -90,6 +90,7 @@ impl Db {
         CREATE INDEX IF NOT EXISTS jobs_tenant_idx ON jobs(tenant_id, active, last_seen_at DESC);
         CREATE INDEX IF NOT EXISTS jobs_company_title_idx ON jobs(company, title);
         CREATE INDEX IF NOT EXISTS jobs_url_idx ON jobs(canonical_url);
+        CREATE INDEX IF NOT EXISTS jobs_seen_idx ON jobs(last_seen_at DESC, id DESC);
 
         CREATE TABLE IF NOT EXISTS events (
           seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -308,8 +309,17 @@ impl Db {
             sql.push_str(&format!(" AND (j.canonical_url=?{} OR j.apply_url=?{})", values.len()+1, values.len()+1));
             values.push(url.clone().into()); values.push(url.clone().into());
         }
-        sql.push_str(&format!(" ORDER BY j.last_seen_at DESC LIMIT ?{}", values.len()+1));
+        // Keyset cursor pagination: seek with an index instead of OFFSET scanning.
+        // Cursor is exclusive on (last_seen_at DESC, id DESC); always used when both parts are set.
+        if let (Some(last_seen_at), Some(id)) = (&q.before_last_seen_at, &q.before_id) {
+            sql.push_str(&format!(" AND (j.last_seen_at < ?{} OR (j.last_seen_at = ?{} AND j.id < ?{}))", values.len()+1, values.len()+2, values.len()+3));
+            values.push(last_seen_at.clone().into());
+            values.push(last_seen_at.clone().into());
+            values.push(id.clone().into());
+        }
+        sql.push_str(&format!(" ORDER BY j.last_seen_at DESC, j.id DESC LIMIT ?{} OFFSET ?{}", values.len()+1, values.len()+2));
         values.push((q.limit.max(1).min(100_000) as i64).into());
+        values.push((q.offset as i64).into());
         let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map(rusqlite::params_from_iter(values), job_from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows)
