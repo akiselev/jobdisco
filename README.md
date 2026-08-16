@@ -1,9 +1,10 @@
 # jobdisco
 
-`jobdisco` is a local-first Rust CLI + background daemon for the discovery half of an AI job-search system.
-It owns the durable corpus of ATS tenants and job postings; an agent can use the CLI as its stable interface instead of knowing how Common Crawl, Greenhouse, Lever, browser rendering, pagination, retries, or SQLite work.
+> **Experimental.** The storage schema, ATS adapters, and CLI may change while the discovery pipeline is still being validated.
 
-The same `jobdisco` executable is both CLI and daemon. `daemonkit` owns lifecycle/authenticated local transport. SQLite lives in the platform/XDG application data directory and runs in WAL mode.
+`jobdisco` is a local-first Rust CLI and background daemon for discovering, normalizing, and tracking job postings. It maintains a durable corpus of ATS tenants and postings across Common Crawl, public ATS surfaces, generic career pages, and browser-rendered sites.
+
+The same `jobdisco` executable is both CLI and daemon. `daemonkit` owns lifecycle and authenticated local transport. SQLite lives in the platform/XDG application data directory and runs in WAL mode.
 
 ## What it does
 
@@ -15,7 +16,7 @@ The same `jobdisco` executable is both CLI and daemon. `daemonkit` owns lifecycl
 - can attach Playwright to a Chrome/Chromium session that the user has logged into;
 - maintains active/inactive posting state without destroying the user's workflow status;
 - supports job status, tags, notes, search, export, and event history;
-- runs a polite parallel scheduler in the background.
+- runs a host-aware parallel scheduler in the background.
 
 ## Build
 
@@ -28,7 +29,7 @@ jobdisco --help
 
 ## First run
 
-Any command that needs the corpus transparently starts/attaches to the daemon:
+Any command that needs the corpus transparently starts or attaches to the daemon:
 
 ```bash
 jobdisco stats
@@ -48,7 +49,7 @@ jobdisco tenant list
 # 3. Poll due tenants immediately.
 jobdisco scan due --limit 64
 
-# 4. Give an agent the active job corpus as JSONL.
+# 4. Export the active job corpus as JSONL.
 jobdisco job export --limit 100000 > jobs.ndjson
 ```
 
@@ -60,7 +61,7 @@ jobdisco scan common-crawl --crawl latest-4 --limit-per-family 500000
 
 The Common Crawl command uses `ccdl`'s columnar Parquet backend by default. `--cdx` selects the CDX backend for smaller/debug queries.
 
-## Agent-facing CLI contract
+## Machine-readable CLI contract
 
 Machine-readable commands use `--json`; `job export` is always JSONL:
 
@@ -76,7 +77,7 @@ jobdisco --json stats
 jobdisco --json events --limit 100
 ```
 
-Workflow statuses are deliberately broader than discovery state:
+Workflow statuses are broader than discovery state:
 
 `new -> accepted/rejected/deferred -> tailoring -> ready -> applying -> submitted`
 
@@ -119,7 +120,7 @@ jobdisco scan tenant tenant_...
 
 ## Browser setup and logged-in sessions
 
-Playwright is an intentionally isolated Node runtime materialized under the jobdisco data directory. Rust owns the scheduler, persistence and process protocol; the worker only renders pages.
+Playwright runs in an isolated Node runtime materialized under the jobdisco data directory. Rust owns the scheduler, persistence, and process protocol; the worker only renders pages.
 
 ```bash
 jobdisco browser setup
@@ -147,7 +148,7 @@ jobdisco browser use http://127.0.0.1:9222
 jobdisco browser status
 ```
 
-Chrome 136+ ignores `--remote-debugging-port` for the normal default profile. `jobdisco browser launch` therefore always uses a separate `--user-data-dir`. This is also preferable operationally: the browsing identity is persistent and human-login capable without exposing the user's everyday profile.
+Chrome 136+ ignores `--remote-debugging-port` for the normal default profile. `jobdisco browser launch` therefore always uses a separate `--user-data-dir`. This also keeps the persistent automation profile separate from the user's everyday profile.
 
 The Playwright worker calls `chromium.connectOverCDP`, opens a fresh page in the existing default context, scrapes it, closes only that page, and **never calls `browser.close()` on the attached session browser**.
 
@@ -164,7 +165,7 @@ Public ATS adapters bypass this switch because their documented/public feed is t
 
 ## Politeness and parallelism
 
-Defaults are deliberately host-aware rather than globally serial:
+Defaults are host-aware rather than globally serial:
 
 - global concurrency: 24;
 - per-host concurrency: 2;
@@ -187,7 +188,7 @@ JOBDISCO_SCHEDULER_TICK_SECS=30
 JOBDISCO_BROWSER_WORKERS=2
 ```
 
-The important scaling property is that 100 different employer hosts can progress concurrently while any one employer gets only a small, jittered request stream.
+This allows many employer hosts to progress concurrently while limiting the request rate to each individual host.
 
 ## Generic career-site extraction
 
@@ -222,7 +223,6 @@ SQLite tables:
 - `settings`: local configuration such as CDP endpoint.
 
 See `docs/ARCHITECTURE.md` and `docs/ATS_SURFACES.md` for the subsystem and adapter contracts.
-
 
 ## Validation
 
