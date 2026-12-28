@@ -173,7 +173,9 @@ async fn run_scan(command:ScanCommand,json:bool)->Result<()> {
 }
 
 async fn run_browser(command:BrowserCommand,json:bool)->Result<()> {
-    let paths=AppPaths::discover()?;let cfg=RuntimeConfig::load();let db=Db::open(&paths.db_path)?;let pool=BrowserPool::new(paths,db,cfg.browser_workers)?;
+    let cfg=RuntimeConfig::load();
+    if cfg.public_only { anyhow::bail!("browser/session commands disabled in public-only crawler"); }
+    let paths=AppPaths::discover()?;let db=Db::open(&paths.db_path)?;let pool=BrowserPool::new(paths,db,cfg.browser_workers)?;
     let value=match command{
         BrowserCommand::Setup=>{pool.setup().await?;serde_json::json!({"ready":true})},
         BrowserCommand::Launch{port,executable}=>pool.launch_chrome(port,executable.as_deref()).await?,

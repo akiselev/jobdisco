@@ -126,3 +126,42 @@ source corpus remain to be tested. Passive detector signals can be incomplete
 or conservative; browser responses are checked using available HTML/status,
 not response headers. A missing detection is not proof of authorization or
 a structurally valid board.
+
+## App mode for arbitrary external career URLs
+
+For a webapp or agent taking URL inputs, use a separate public-only daemon and
+separate XDG data/cache/config directories. **Do not share a live SQLite
+database between the trusted daemon and public-only daemon.** Apply these
+environment variables to every invocation (including daemon start, ping and
+stop), and use an absolute app-owned path:
+
+```sh
+export JOBDISCO_PUBLIC_ONLY=1 JOBDISCO_AUTO_SCAN=0
+export XDG_DATA_HOME="$HOME/.local/share/jobs-app"
+export XDG_CACHE_HOME="$HOME/.cache/jobs-app"
+export XDG_CONFIG_HOME="$HOME/.config/jobs-app"
+jobdisco --json daemon start
+jobdisco --json daemon ping
+# Verify public_only=true, scheduler_enabled=false, and db equals
+# $XDG_DATA_HOME/jobdisco/jobdisco.sqlite before allowing agent actions.
+jobdisco --json tenant put --ats generic --key example --url https://example.com/jobs \
+    --source reviewed-career-link --mode http
+jobdisco --json scan tenant generic:example
+```
+
+The public-only mode has its own daemon identity. It only fetches public HTTPS
+port 443 URLs without credentials, rejects special-use literal IPs and DNS
+answers (including mixed public/private sets), disables environment proxies,
+and uses the vetted DNS answers directly for the connection. Redirects are
+handled one hop at a time, with fresh URL checks and normal robots/rate/WAF
+policy at each hop; custom API headers are cleared on origin changes. Robots
+is checked even for vendor APIs in this mode; redirects of robots itself fail
+closed. Managed browsers, attached browser sessions, and Common Crawl bulk
+discovery are intentionally disabled. Unsupported JavaScript sites remain
+adapter candidates rather than being silently marked empty. This is a
+request-layer SSRF barrier, not a substitute for host network isolation: use
+an egress-restricted container/node for untrusted code or environments with
+private routes through globally numbered addresses. The intended app surface
+does not execute arbitrary scraper code on the laptop. Agent-authored adapters
+need review and must use the same constrained fetcher. The ordinary trusted
+CLI mode remains unchanged for its existing explicit local workflows.

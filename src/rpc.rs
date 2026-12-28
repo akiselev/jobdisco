@@ -1,4 +1,4 @@
-use crate::{ats::detect_tenant, model::{AtsKind, FetchMode, JobQuery, JobStatus, TenantDraft}, scanner::Scanner};
+use crate::{ats::detect_tenant, model::{AtsKind, FetchMode, JobQuery, JobStatus, TenantDraft}, scanner::Scanner, http::validate_public_url};
 use anyhow::{bail, Context, Result};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
@@ -39,22 +39,33 @@ impl RpcResponse {
 
 pub async fn dispatch(scanner:&Scanner,req:RpcRequest)->Result<RpcResponse>{
     match req {
-        RpcRequest::Ping=>RpcResponse::success(serde_json::json!({"pong":true})),
+        RpcRequest::Ping=>RpcResponse::success(serde_json::json!({"pong":true,"public_only":scanner.cfg.public_only,"scheduler_enabled":scanner.cfg.scheduler_enabled,"db":scanner.db.path()})),
         RpcRequest::Stats=>RpcResponse::success(scanner.db.stats()?),
         RpcRequest::TenantList{active_only,limit}=>RpcResponse::success(scanner.db.list_tenants(active_only,limit)?),
         RpcRequest::TenantPut{ats,tenant_key,careers_url,company_name,company_domain,source,fetch_mode}=>{
+            if scanner.cfg.public_only {
+                validate_public_url(&url::Url::parse(&careers_url)?)?;
+                check_public_mode(fetch_mode)?;
+            }
             let draft=TenantDraft{ats,tenant_key,careers_url,company_name,company_domain,discovered_from:source,fetch_mode,metadata:Value::Null};
             RpcResponse::success(scanner.db.upsert_tenant(&draft)?)
         }
         RpcRequest::TenantAddUrl{url,source}=>{
+            if scanner.cfg.public_only { validate_public_url(&url::Url::parse(&url)?)?; }
             let draft=detect_tenant(&url,source).context("URL does not identify a supported ATS tenant; use `discover --register-generic` for a generic careers site")?;
             RpcResponse::success(scanner.db.upsert_tenant(&draft)?)
         }
         RpcRequest::TenantImport{urls,source}=>{
+            if scanner.cfg.public_only {
+                for url in &urls { validate_public_url(&url::Url::parse(url)?)?; }
+            }
             let drafts: Vec<TenantDraft> = urls.iter().filter_map(|url| detect_tenant(url, source.clone())).collect();
             RpcResponse::success(scanner.db.upsert_tenants(&drafts)?)
         }
-        RpcRequest::TenantMode{tenant,mode}=>RpcResponse::success(scanner.db.set_tenant_fetch_mode(&tenant,mode)?),
+        RpcRequest::TenantMode{tenant,mode}=>{
+            if scanner.cfg.public_only { check_public_mode(mode)?; }
+            RpcResponse::success(scanner.db.set_tenant_fetch_mode(&tenant,mode)?)
+        },
         RpcRequest::TenantRemove{tenants}=>{
             let mut deleted=0usize; let mut missing=Vec::new();
             for tenant in tenants {
@@ -81,6 +92,13 @@ pub async fn dispatch(scanner:&Scanner,req:RpcRequest)->Result<RpcResponse>{
         RpcRequest::Fetch{url,mode,expand}=>RpcResponse::success(scanner.fetch_page(&url,mode,expand).await?),
         RpcRequest::Events{limit}=>RpcResponse::success(scanner.db.events(limit)?),
     }
+}
+
+fn check_public_mode(mode: FetchMode) -> Result<()> {
+    if matches!(mode, FetchMode::Browser | FetchMode::Session) {
+        bail!("browser/session rendering disabled in public-only crawler");
+    }
+    Ok(())
 }
 
 pub async fn write_frame<W:AsyncWrite+Unpin,T:Serialize>(writer:&mut W,value:&T)->Result<()> {

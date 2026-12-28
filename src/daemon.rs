@@ -7,7 +7,8 @@ use std::{future::poll_fn, io};
 const APP_ID:&str="com.akiselev.jobdisco.scanner";
 
 fn daemon_handle()->Result<Daemon<daemonkit::Embedded>>{
-    Ok(Daemon::embedded(DaemonSpec::new(APP_ID)?.compatibility(Compatibility::current_binary()),Spawn::current_exe()?)?)
+    let app_id = if RuntimeConfig::load().public_only { "com.akiselev.jobdisco.public-scanner" } else { APP_ID };
+    Ok(Daemon::embedded(DaemonSpec::new(app_id)?.compatibility(Compatibility::current_binary()),Spawn::current_exe()?)?)
 }
 
 pub async fn maybe_run_bootstrap()->Result<bool>{
