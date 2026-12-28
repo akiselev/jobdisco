@@ -28,6 +28,8 @@ jobdisco --help
 
 ## First run
 
+For reviving an existing database and a cautious employer-first pilot, see [the revival guide](docs/REVIVE.md). Use `JOBDISCO_AUTO_SCAN=0` when starting a fresh daemon to keep background polling off while reviewing and importing sources.
+
 Any command that needs the corpus transparently starts/attaches to the daemon:
 
 ```bash
@@ -173,7 +175,7 @@ Defaults are deliberately host-aware rather than globally serial:
 - public ATS APIs/RSS/XML are treated as their intended machine-readable surface;
 - `429`, `502`, `503`, and `504` retry with exponential backoff;
 - `Retry-After` is honored when present;
-- `403`/`429` create persistent host backoff in SQLite;
+- `403`/`429` create persistent host backoff in SQLite; the optional access-interstitial signals observed by the pinned passive `wafkit-detector` dependency also stop the request and back off the host, including HTTP 200 challenge pages and queues. This does not perform challenge solving, login, or alternate transport retries;
 - repeated tenant failures get exponential scan backoff up to 24 hours.
 
 Tune with:
@@ -184,6 +186,7 @@ JOBDISCO_PER_HOST_CONCURRENCY=1
 JOBDISCO_MIN_HOST_DELAY_MS=1200
 JOBDISCO_SCAN_INTERVAL_SECS=1800
 JOBDISCO_SCHEDULER_TICK_SECS=30
+JOBDISCO_AUTO_SCAN=1
 JOBDISCO_BROWSER_WORKERS=2
 ```
 
@@ -202,7 +205,7 @@ The generic engine:
 7. fetches detail pages with bounded per-host concurrency;
 8. falls back to conservative detail-page HTML extraction when a known job-like link has no `JobPosting` JSON-LD;
 9. normalizes and deduplicates jobs;
-10. refuses to treat a badly incomplete detail crawl as authoritative, preventing mass false deactivation.
+10. refuses to treat failed detail pages, exhausted caps, or an unverified empty board as a complete snapshot, preventing false deactivation.
 
 ## Storage
 

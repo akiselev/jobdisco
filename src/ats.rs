@@ -7,6 +7,7 @@ use url::Url;
 
 pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDraft> {
     let url = Url::parse(value).ok()?;
+    if !matches!(url.scheme(), "http" | "https") || !url.username().is_empty() || url.password().is_some() { return None; }
     let host = url.host_str()?.to_ascii_lowercase();
     let mut parts = url.path_segments()?.filter(|p| !p.is_empty()).collect::<Vec<_>>();
     // Common Crawl and page scans surface asset/crawler URLs (robots.txt,
@@ -18,7 +19,6 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
         [".ico", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js", ".txt", ".xml", ".json", ".html", ".pdf", ".woff", ".woff2", ".ttf", ".mp4", ".zip"].iter().any(|e| l.ends_with(e))
     };
     parts.retain(|p| !is_asset(p));
-    if parts.is_empty() { return None; }
     let source = source.into();
     let make = |ats, key: String, careers_url: String, metadata: Value| TenantDraft {
         ats, tenant_key: key, careers_url, company_domain: None, company_name: None,
@@ -40,7 +40,7 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
     if host.ends_with(".jobs.personio.de") {
         let key = host.trim_end_matches(".jobs.personio.de").to_string(); if !key.is_empty() { return Some(make(AtsKind::Personio, key.clone(), format!("https://{key}.jobs.personio.de"), Value::Null)); }
     }
-    if host.ends_with(".teamtailor.com") || host.contains("teamtailor") {
+    if host.ends_with(".teamtailor.com") {
         return Some(make(AtsKind::Teamtailor, host.clone(), format!("{}://{host}", url.scheme()), Value::Null));
     }
     if host == "apply.workable.com" && !parts.is_empty() {
@@ -60,7 +60,7 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
             b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1].is_ascii_alphabetic() &&
             (b.len() == 2 || (b.len() == 5 && matches!(b[2], b'-' | b'_') && b[3].is_ascii_alphabetic() && b[4].is_ascii_alphabetic()))
         };
-        let site = parts.iter().find(|p| !locale(p)).map(|p| format!("/{p}")).unwrap_or_default();
+        let site = parts.iter().find(|p| !locale(p)).map(|p| format!("/{p}"))?;
         let key = format!("{host}{site}");
         return Some(make(AtsKind::Workday, key, format!("{}://{host}{site}", url.scheme()), Value::Null));
     }
@@ -86,22 +86,44 @@ pub async fn list_vendor_jobs(tenant: &Tenant, http: &HttpFetcher) -> Result<Opt
         }
         AtsKind::Workday | AtsKind::Generic => return Ok(None),
     };
+    let mut ids = HashSet::new();
+    for job in &jobs {
+        if job.external_id.trim().is_empty() || job.title.trim().is_empty()
+            || !Url::parse(&job.canonical_url).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some())
+            || !ids.insert(job.external_id.as_str())
+        {
+            bail!("incomplete or ambiguous job record returned by {}", tenant.ats);
+        }
+    }
     Ok(Some(jobs))
+}
+
+fn required_array<'a>(value: &'a Value, field: &str) -> Result<&'a Vec<Value>> {
+    value.get(field).and_then(Value::as_array)
+        .with_context(|| format!("missing or malformed vendor response array: {field}"))
+}
+
+fn complete_rows(expected: usize, jobs: Vec<JobDraft>) -> Result<Vec<JobDraft>> {
+    if jobs.len() != expected {
+        bail!("vendor response incomplete: decoded {}/{} records", jobs.len(), expected);
+    }
+    Ok(jobs)
 }
 
 async fn greenhouse(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
     let url = format!("https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true", enc(&tenant.tenant_key));
     let body = http.get_json(&url).await?;
     let company = body.get("name").and_then(|v| strv(Some(v))).or_else(|| tenant.company_name.clone()).unwrap_or_else(|| tenant.tenant_key.clone());
-    let jobs = body.get("jobs").and_then(Value::as_array).cloned().unwrap_or_default();
-    Ok(jobs.into_iter().filter_map(|job| {
+    let jobs = required_array(&body, "jobs")?.clone();
+    let expected = jobs.len();
+    complete_rows(expected, jobs.into_iter().filter_map(|job| {
         let id = idv(job.get("id"))?; let canonical = strv(job.get("absolute_url"))?; let title = strv(job.get("title"))?;
         Some(JobDraft {
             external_id: id, canonical_url: canonical.clone(), apply_url: canonical, company: company.clone(), title,
             description: strip_html(&strv(job.get("content")).unwrap_or_default()),
             location: job.get("location").and_then(|v| v.get("name")).and_then(|v| strv(Some(v))), remote: infer_remote(job.get("location").and_then(|v| v.get("name")).and_then(|v| strv(Some(v))).as_deref()),
             department: job.get("departments").and_then(Value::as_array).map(|d| d.iter().filter_map(|x| x.get("name").and_then(|v| strv(Some(v)))).collect::<Vec<_>>().join(" / ")).filter(|s| !s.is_empty()),
-            employment_type: None, compensation: None, published_at: strv(job.get("updated_at")), raw: job,
+            employment_type: None, compensation: None, published_at: strv(job.get("first_published")), raw: job,
         })
     }).collect())
 }
@@ -114,10 +136,9 @@ async fn lever(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
         let url = format!("{api}/v0/postings/{}?mode=json&limit=100&skip={skip}", enc(&tenant.tenant_key));
         let body = http.get_json(&url).await?;
         let Some(batch) = body.as_array() else { bail!("Lever response is not an array"); };
-        let mut added = 0;
         for job in batch {
-            let id = idv(job.get("id")).unwrap_or_else(|| crate::extract::url_id(&strv(job.get("hostedUrl")).unwrap_or_default()));
-            if !seen.insert(id.clone()) { continue; }
+            let id = idv(job.get("id")).context("Lever posting is missing its stable id")?;
+            if !seen.insert(id.clone()) { bail!("Lever listing repeated a posting during pagination"); }
             let hosted = strv(job.get("hostedUrl")).unwrap_or_else(|| format!("{}/{}", tenant.careers_url.trim_end_matches('/'), id));
             let location = job.get("categories").and_then(|v| v.get("location")).and_then(|v| strv(Some(v)));
             out.push(JobDraft {
@@ -129,23 +150,23 @@ async fn lever(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
                 employment_type: job.get("categories").and_then(|v| v.get("commitment")).and_then(|v| strv(Some(v))),
                 compensation: job.get("salaryRange").filter(|v| !v.is_null()).map(compact), published_at: epoch_ms(job.get("createdAt")), raw: job.clone(),
             });
-            added += 1;
         }
-        if batch.len() < 100 || added == 0 { break; }
+        if batch.len() < 100 { return Ok(out); }
     }
-    Ok(out)
+    bail!("Lever listing exceeded the pagination cap without an end marker")
 }
 
 async fn ashby(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
     let url = format!("https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true", enc(&tenant.tenant_key));
     let body = http.get_json(&url).await?;
-    let jobs = body.get("jobs").and_then(Value::as_array).cloned().unwrap_or_default();
-    Ok(jobs.into_iter().enumerate().filter_map(|(index, job)| {
+    let jobs = required_array(&body, "jobs")?.clone();
+    let expected = jobs.iter().filter(|job| job.get("isListed").and_then(Value::as_bool) != Some(false)).count();
+    complete_rows(expected, jobs.into_iter().filter_map(|job| {
         if job.get("isListed").and_then(Value::as_bool) == Some(false) { return None; }
         let canonical = strv(job.get("jobUrl")).or_else(|| strv(job.get("applyUrl")))?;
         let location = strv(job.get("location"));
         Some(JobDraft {
-            external_id: idv(job.get("id")).unwrap_or_else(|| canonical.rsplit('/').find(|x| !x.is_empty()).map(ToOwned::to_owned).unwrap_or_else(|| index.to_string())),
+            external_id: idv(job.get("id")).unwrap_or_else(|| canonical.rsplit('/').find(|x| !x.is_empty()).map(ToOwned::to_owned).unwrap_or_else(|| crate::extract::url_id(&canonical))),
             canonical_url: canonical.clone(), apply_url: strv(job.get("applyUrl")).unwrap_or(canonical), company: tenant.company_name.clone().unwrap_or_else(|| tenant.tenant_key.clone()),
             title: strv(job.get("title")).unwrap_or_default(), description: strv(job.get("descriptionPlain")).unwrap_or_else(|| strip_html(&strv(job.get("descriptionHtml")).unwrap_or_default())),
             location: location.clone(), remote: job.get("isRemote").and_then(Value::as_bool).or_else(|| infer_remote(location.as_deref())),
@@ -159,8 +180,9 @@ async fn ashby(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
 async fn recruitee(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> {
     let url = format!("https://{}.recruitee.com/api/offers/", tenant.tenant_key);
     let body = http.get_json(&url).await?;
-    let offers = body.as_array().cloned().or_else(|| body.get("offers").and_then(Value::as_array).cloned()).unwrap_or_default();
-    Ok(offers.into_iter().filter_map(|job| {
+    let offers = body.as_array().or_else(|| body.get("offers").and_then(Value::as_array)).context("missing or malformed Recruitee offers array")?.clone();
+    let expected = offers.len();
+    complete_rows(expected, offers.into_iter().filter_map(|job| {
         let slug = strv(job.get("slug")); let id = idv(job.get("id")).or_else(|| slug.clone())?;
         let canonical = strv(job.get("careers_url")).or_else(|| strv(job.get("url"))).unwrap_or_else(|| format!("https://{}.recruitee.com/o/{}", tenant.tenant_key, slug.clone().unwrap_or_else(|| id.clone())));
         let location = location_value(job.get("location"));
@@ -180,11 +202,14 @@ async fn teamtailor(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>
     let feed = format!("{}://{}/jobs.rss?per_page=500", base.scheme(), base.host_str().context("Teamtailor host")?);
     let response = http.get_text(&feed, FetchOptions::xml()).await?;
     let doc = Document::parse(&response.body)?;
+    if !matches!(doc.root_element().tag_name().name(), "rss" | "feed" | "RDF") {
+        bail!("unexpected Teamtailor response root");
+    }
     let mut out = Vec::new();
     for item in doc.descendants().filter(|n| n.has_tag_name("item") || n.has_tag_name("entry")) {
         let title = child_text(item, "title").unwrap_or_default();
         let link = item.children().find(|n| n.has_tag_name("link")).and_then(|n| n.attribute("href").map(ToOwned::to_owned).or_else(|| n.text().map(ToOwned::to_owned))).unwrap_or_default();
-        if title.is_empty() || link.is_empty() { continue; }
+        if title.is_empty() || link.is_empty() { bail!("incomplete Teamtailor item"); }
         let id = child_text(item, "guid").or_else(|| child_text(item, "id")).unwrap_or_else(|| crate::extract::url_id(&link));
         let description = child_text(item, "description").or_else(|| child_text(item, "summary")).or_else(|| child_text(item, "content")).unwrap_or_default();
         let location = child_text(item, "location");
@@ -199,6 +224,9 @@ async fn personio(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> 
     let url = format!("https://{}.jobs.personio.de/xml?language=en", tenant.tenant_key);
     let response = http.get_text(&url, FetchOptions::xml()).await?;
     let doc = Document::parse(&response.body)?;
+    if doc.root_element().tag_name().name() != "workzag-jobs" {
+        bail!("unexpected Personio response root");
+    }
     let mut out = Vec::new();
     for p in doc.descendants().filter(|n| n.has_tag_name("position")) {
         let id = child_text(p,"id").unwrap_or_else(|| crate::extract::url_id(&format!("{}:{:?}", tenant.tenant_key, p.range())));
@@ -219,7 +247,9 @@ async fn workable(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobDraft>> 
     let url = format!("https://www.workable.com/api/accounts/{}?details=true", enc(&tenant.tenant_key));
     let body = http.get_json(&url).await?;
     let company = strv(body.get("name")).or_else(|| tenant.company_name.clone()).unwrap_or_else(|| tenant.tenant_key.clone());
-    Ok(body.get("jobs").and_then(Value::as_array).cloned().unwrap_or_default().into_iter().filter_map(|job| {
+    let jobs = required_array(&body, "jobs")?.clone();
+    let expected = jobs.len();
+    complete_rows(expected, jobs.into_iter().filter_map(|job| {
         let id = strv(job.get("shortcode")).or_else(|| strv(job.get("code"))).or_else(|| idv(job.get("id")))?;
         let canonical = strv(job.get("shortlink")).or_else(|| strv(job.get("application_url"))).or_else(|| strv(job.get("url")))?;
         let location = [strv(job.get("city")),strv(job.get("state")),strv(job.get("country"))].into_iter().flatten().filter(|s|!s.is_empty()).collect::<Vec<_>>().join(", ");
@@ -237,15 +267,21 @@ async fn smartrecruiters(tenant: &Tenant, http: &HttpFetcher) -> Result<Vec<JobD
     let mut opts = FetchOptions::api();
     if let Some(token) = &token { opts.extra_headers.push(("X-SmartToken".into(), token.clone())); }
     let mut summaries = Vec::new();
+    let mut complete = false;
     for offset in (0..10_000).step_by(100) {
         let url = format!("https://api.smartrecruiters.com/v1/companies/{}/postings?limit=100&offset={offset}&destination=PUBLIC", enc(&tenant.tenant_key));
         let response = http.get_text(&url, opts.clone()).await?; let body:Value=serde_json::from_str(&response.body)?;
-        let batch = body.get("content").and_then(Value::as_array).cloned().unwrap_or_default(); let total = body.get("totalFound").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let n=batch.len(); summaries.extend(batch); if n<100 || (total>0 && summaries.len()>=total) { break; }
+        let batch = required_array(&body, "content")?.clone();
+        let total = body.get("totalFound").and_then(Value::as_u64).context("SmartRecruiters missing totalFound")? as usize;
+        let n = batch.len();
+        summaries.extend(batch);
+        if summaries.len() == total { complete = true; break; }
+        if summaries.len() > total || n < 100 { bail!("inconsistent SmartRecruiters pagination"); }
     }
+    if !complete { bail!("SmartRecruiters listing exceeded the pagination cap"); }
     let mut out=Vec::new();
     for summary in summaries {
-        let Some(id)=strv(summary.get("uuid")).or_else(||idv(summary.get("id"))) else {continue};
+        let id=strv(summary.get("uuid")).or_else(||idv(summary.get("id"))).context("SmartRecruiters posting missing id")?;
         let url=format!("https://api.smartrecruiters.com/v1/companies/{}/postings/{}",enc(&tenant.tenant_key),enc(&id));
         let response=http.get_text(&url,opts.clone()).await?; let job:Value=serde_json::from_str(&response.body)?;
         let ad=job.get("jobAd").cloned().unwrap_or(Value::Null);
@@ -272,3 +308,18 @@ fn enc(s:&str)->String{url::form_urlencoded::byte_serialize(s.as_bytes()).collec
 fn infer_remote(value: Option<&str>)->Option<bool>{let s=value?.to_ascii_lowercase(); if s.contains("remote")||s.contains("anywhere")||s.contains("distributed"){Some(true)}else if s.contains("on-site")||s.contains("onsite")||s.contains("in office"){Some(false)}else{None}}
 fn epoch_ms(v:Option<&Value>)->Option<String>{let n=v.and_then(|x|x.as_i64().or_else(||strv(Some(x)).and_then(|s|s.parse().ok())))?; chrono::DateTime::<chrono::Utc>::from_timestamp_millis(n).map(|d|d.to_rfc3339())}
 fn location_value(v:Option<&Value>)->Option<String>{match v?{Value::String(s)=>Some(s.clone()),Value::Object(m)=>{let p=["name","city","state","country"].into_iter().filter_map(|k|m.get(k).and_then(|v|strv(Some(v)))).collect::<Vec<_>>();(!p.is_empty()).then(||p.join(", "))},_=>None}}
+
+#[cfg(test)]
+mod tests {
+    use super::{complete_rows, required_array};
+    use serde_json::json;
+
+    #[test]
+    fn malformed_vendor_snapshot_is_not_an_empty_board() {
+        assert!(required_array(&json!({"error": "temporary failure"}), "jobs").is_err());
+        assert!(required_array(&json!({"jobs": null}), "jobs").is_err());
+        assert!(required_array(&json!({"jobs": []}), "jobs").unwrap().is_empty());
+        assert!(complete_rows(1, vec![]).is_err());
+        assert!(complete_rows(0, vec![]).is_ok());
+    }
+}

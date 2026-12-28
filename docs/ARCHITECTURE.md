@@ -114,7 +114,7 @@ fetch all pages -> normalize all postings -> sanity-check completeness
     -> single SQLite transaction -> mark scan success
 ```
 
-A mid-pagination network failure returns an error and leaves the prior active set intact. Generic detail crawling similarly rejects a pass when more than one third of a non-trivial detail set fails.
+A mid-pagination network failure returns an error and leaves the prior active set intact. Generic crawling similarly rejects a pass when a detail fetch/parse fails, a page/job cap is exhausted, or the board yields no verifiable postings. A blank/challenged page is not an authoritative empty board. Explicit empty lists from valid complete ATS feeds remain acceptable; missing/malformed arrays or malformed required posting records are not. Incomplete scans preserve the last accepted active set and workflow metadata, and must not be presented as current availability.
 
 ## Extension points
 
