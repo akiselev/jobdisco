@@ -3,10 +3,97 @@ use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use dashmap::DashMap;
 use rand::Rng;
-use reqwest::{header::{HeaderMap, HeaderName, HeaderValue, ACCEPT, RETRY_AFTER, USER_AGENT}, StatusCode};
-use std::{sync::Arc, time::{Duration, Instant}};
+use reqwest::{header::{HeaderMap, HeaderName, HeaderValue, ACCEPT, RETRY_AFTER, USER_AGENT, LOCATION}, StatusCode};
+use std::{io, net::{IpAddr, SocketAddr}, sync::Arc, time::{Duration, Instant}};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 use url::Url;
+
+// Conservative HTTPS-only boundary for sources supplied by an untrusted agent/UI.
+// Restrict special-use networks even when a DNS response contains mixed addresses.
+fn public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => {
+            let [a,b,c,d] = ip.octets();
+            !matches!((a,b,c,d),
+                (0|10|127|224..=255,_,_,_) |
+                (100,64..=127,_,_) |
+                (169,254,_,_) |
+                (172,16..=31,_,_) |
+                (192,0,0|2,_) |
+                (192,88,99,_) |
+                (192,168,_,_) |
+                (198,18|19,_,_) |
+                (198,51,100,_) |
+                (203,0,113,_) |
+                (168,63,129,16))
+        }
+        IpAddr::V6(ip) => {
+            let [a,b,_,_,_,_,_,_] = ip.segments();
+            // Only global unicast 2000::/3, excluding reserved protocol,
+            // documentation and transition blocks; this also rejects mapped
+            // IPv4, ULA, link-local, scoped and NAT64 addresses.
+            (a & 0xe000) == 0x2000 &&
+                !(a == 0x2001 && (b < 0x0200 || b == 0x0db8)) &&
+                a != 0x2002 && a != 0x3fff
+        }
+    }
+}
+
+fn public_hostname(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let last = host.rsplit('.').next().unwrap_or("");
+    host.contains('.') &&
+        !matches!(last, "localhost"|"local"|"internal"|"lan"|"home"|"test"|"invalid"|"onion"|"example") &&
+        !host.ends_with(".home.arpa")
+}
+
+pub(crate) fn validate_public_url(url: &Url) -> Result<()> {
+    if url.scheme() != "https" || url.port_or_known_default() != Some(443)
+        || !url.username().is_empty() || url.password().is_some()
+    {
+        bail!("public-only crawler requires HTTPS on port 443 without credentials");
+    }
+    let valid = match url.host() {
+        Some(url::Host::Domain(host)) => public_hostname(host),
+        Some(url::Host::Ipv4(ip)) => public_ip(ip.into()),
+        Some(url::Host::Ipv6(ip)) => public_ip(ip.into()),
+        None => false,
+    };
+    if !valid { bail!("public-only crawler rejected non-public hostname or literal address"); }
+    Ok(())
+}
+
+fn vet_public_addrs(addrs: Vec<SocketAddr>) -> io::Result<Vec<SocketAddr>> {
+    if addrs.is_empty() || addrs.iter().any(|addr| !public_ip(addr.ip()) || matches!(addr, SocketAddr::V6(v6) if v6.scope_id() != 0)) {
+        Err(io::Error::new(io::ErrorKind::PermissionDenied, "public-only crawler rejected DNS answer"))
+    } else { Ok(addrs) }
+}
+
+struct PublicResolver;
+impl reqwest::dns::Resolve for PublicResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_owned();
+        Box::pin(async move {
+            if !public_hostname(&host) {
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "public-only crawler rejected DNS name").into());
+            }
+            // An absolute DNS name avoids resolver search-suffix surprises.
+            // The HTTP connector uses these checked addresses directly; it
+            // does not perform a second unchecked DNS lookup.
+            let fqdn = format!("{}.", host.trim_end_matches('.'));
+            let addrs = tokio::net::lookup_host((fqdn.as_str(), 0)).await?.collect::<Vec<_>>();
+            let vetted = vet_public_addrs(addrs)?;
+            Ok(Box::new(vetted.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+fn public_redirect_target(current: &Url, headers: &HeaderMap) -> Result<Url> {
+    let location = headers.get(LOCATION).context("redirect missing Location")?.to_str()?;
+    let target = current.join(location)?;
+    validate_public_url(&target)?;
+    Ok(target)
+}
 
 #[derive(Debug, Clone)]
 pub struct FetchOptions {
@@ -55,11 +142,19 @@ pub struct HttpFetcher {
 
 impl HttpFetcher {
     pub fn new(db: Db, cfg: RuntimeConfig) -> Result<Self> {
-        let client = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::limited(10))
+        let mut builder = reqwest::Client::builder()
             .timeout(cfg.http_timeout)
-            .connect_timeout(Duration::from_secs(12))
-            .build()?;
+            .connect_timeout(Duration::from_secs(12));
+        if cfg.public_only {
+            // Disable environment proxies and automatic redirects. Every hop
+            // must pass URL checks, DNS vetting, pacing, robots and WAF checks.
+            builder = builder.no_proxy().https_only(true)
+                .redirect(reqwest::redirect::Policy::none())
+                .dns_resolver(Arc::new(PublicResolver));
+        } else {
+            builder = builder.redirect(reqwest::redirect::Policy::limited(10));
+        }
+        let client = builder.build()?;
         Ok(Self {
             client, db, global: Arc::new(Semaphore::new(cfg.global_concurrency)), cfg,
             hosts: Arc::new(DashMap::new()), clocks: Arc::new(DashMap::new()), robots: Arc::new(DashMap::new()),
@@ -67,7 +162,22 @@ impl HttpFetcher {
     }
 
     pub async fn get_text(&self, url: &str, options: FetchOptions) -> Result<HttpResponse> {
-        self.fetch(url, options, 0).await
+        if !self.cfg.public_only { return self.fetch(url, options).await; }
+        let mut current = Url::parse(url)?;
+        validate_public_url(&current)?;
+        let mut options = options;
+        options.robots = true;
+        for hop in 0..=10 {
+            let response = self.fetch(current.as_str(), options.clone()).await?;
+            if !matches!(response.status, 301|302|303|307|308) { return Ok(response); }
+            if hop == 10 { bail!("public-only crawler redirect limit exceeded"); }
+            let target = public_redirect_target(&current, &response.headers)?;
+            // A custom API header can carry a token; never forward it to a
+            // different origin. This is independent of the target checks.
+            if current.origin() != target.origin() { options.extra_headers.clear(); }
+            current = target;
+        }
+        unreachable!()
     }
 
     pub async fn get_json(&self, url: &str) -> Result<serde_json::Value> {
@@ -76,6 +186,7 @@ impl HttpFetcher {
     }
 
     pub async fn acquire_browser(&self, url: &str, check_robots: bool) -> Result<BrowserLease> {
+        if self.cfg.public_only { bail!("browser/session rendering disabled in public-only crawler"); }
         let parsed = Url::parse(url).with_context(|| format!("invalid URL: {url}"))?;
         let host = parsed.host_str().context("URL has no host")?.to_ascii_lowercase();
         if let Some(until) = self.db.host_blocked_until(&host)? {
@@ -121,15 +232,16 @@ impl HttpFetcher {
         bail!(error)
     }
 
-    async fn fetch(&self, url: &str, options: FetchOptions, depth: u8) -> Result<HttpResponse> {
+    async fn fetch(&self, url: &str, options: FetchOptions) -> Result<HttpResponse> {
         let parsed = Url::parse(url).with_context(|| format!("invalid URL: {url}"))?;
         if parsed.scheme() != "https" && parsed.scheme() != "http" { bail!("unsupported URL scheme: {}", parsed.scheme()); }
+        if self.cfg.public_only { validate_public_url(&parsed)?; }
         let host = parsed.host_str().context("URL has no host")?.to_ascii_lowercase();
 
         if let Some(until) = self.db.host_blocked_until(&host)? {
             if until > Utc::now() { bail!("host {host} is backed off until {until}"); }
         }
-        if options.robots && depth == 0 {
+        if options.robots {
             let policy = self.robots_policy(&parsed).await?;
             if !robots_allows(&parsed, &policy) { bail!("robots.txt disallows {}", parsed.path()); }
             if let Some(delay) = policy.crawl_delay { self.wait_for_slot(&host, Some(delay)).await?; }
@@ -148,7 +260,7 @@ impl HttpFetcher {
             for (name, value) in &options.extra_headers {
                 headers.insert(HeaderName::from_bytes(name.as_bytes())?, HeaderValue::from_str(value)?);
             }
-            let result = self.client.get(url).headers(headers).send().await;
+            let result = self.client.get(parsed.clone()).headers(headers).send().await;
             match result {
                 Ok(response) => {
                     let status = response.status();
@@ -156,6 +268,9 @@ impl HttpFetcher {
                     let headers = response.headers().clone();
                     let body = read_bounded_body(response).await.with_context(|| format!("read body for {final_url}"))?;
                     self.reject_interstitial(&host, Some(status), &headers, body.as_bytes())?;
+                    if self.cfg.public_only && matches!(status.as_u16(),301|302|303|307|308) {
+                        return Ok(HttpResponse { status: status.as_u16(), final_url, headers, body });
+                    }
                     if status.is_success() {
                         self.db.record_host_success(&host, status.as_u16())?;
                         return Ok(HttpResponse { status: status.as_u16(), final_url, headers, body });
@@ -194,6 +309,7 @@ impl HttpFetcher {
     }
 
     async fn fetch_robots_direct(&self, url: &str, host: &str) -> Result<Option<String>> {
+        if self.cfg.public_only { validate_public_url(&Url::parse(url)?)?; }
         let _global = self.global.acquire().await?;
         let host_sem = self.hosts.entry(host.to_string()).or_insert_with(|| Arc::new(Semaphore::new(self.cfg.per_host_concurrency))).clone();
         let _host = host_sem.acquire().await?;
@@ -212,6 +328,8 @@ impl HttpFetcher {
         if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::FORBIDDEN {
             self.db.record_host_failure(host, Some(status.as_u16()), "robots.txt denied access", parse_retry_after(headers.get(RETRY_AFTER)))?;
         }
+        // In public-only mode even a robots redirect is not followed:
+        // require a direct policy or explicit 404/410 before fetching.
         if !status.is_success() { bail!("robots.txt returned {status}"); }
         if headers.get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok())
             .is_some_and(|kind| kind.to_ascii_lowercase().contains("text/html"))
@@ -304,8 +422,56 @@ fn robots_match(path: &str, pattern: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_robots, robots_allows};
+    use super::{parse_robots, robots_allows, public_ip, validate_public_url, vet_public_addrs, public_redirect_target};
     use url::Url;
+
+    #[test]
+    fn public_only_rejects_special_addresses_and_urls() {
+        for ip in ["0.0.0.0","10.0.0.1","127.0.0.1","100.100.100.200",
+            "169.254.169.254","172.16.0.1","192.168.0.1","192.0.0.192",
+            "192.0.2.1","198.18.1.1","198.51.100.1","203.0.113.1",
+            "224.0.0.1","240.0.0.1","168.63.129.16","::","::1",
+            "::ffff:127.0.0.1","::ffff:169.254.169.254","fc00::1","fe80::1",
+            "ff00::1","64:ff9b::a9fe:a9fe","2001:db8::1","2002:7f00:1::1","3fff::1"] {
+            assert!(!public_ip(ip.parse().unwrap()), "{ip}");
+        }
+        for ip in ["1.1.1.1","8.8.8.8","2001:4860:4860::8888"] {
+            assert!(public_ip(ip.parse().unwrap()), "{ip}");
+        }
+        for url in ["http://example.com/","https://example.com:444/",
+            "https://user@example.com/","https://user:pass@example.com/",
+            "https://localhost/","https://metadata.google.internal/",
+            "https://127.1/","https://2130706433/","https://0x7f000001/",
+            "https://169.254.169.254/","https://[::ffff:127.0.0.1]/",
+            "https://[fe80::1]/","file:///etc/passwd","https://printer.local/"] {
+            assert!(validate_public_url(&Url::parse(url).unwrap()).is_err(), "{url}");
+        }
+        for url in ["https://example.com/","https://example.com:443/jobs","https://1.1.1.1/",
+            "https://[2001:4860:4860::8888]/"] {
+            assert!(validate_public_url(&Url::parse(url).unwrap()).is_ok(), "{url}");
+        }
+    }
+
+    #[test]
+    fn public_only_vets_dns_answers_and_every_redirect() {
+        let public = "1.1.1.1:0".parse().unwrap();
+        let blocked = "169.254.169.254:0".parse().unwrap();
+        assert!(vet_public_addrs(vec![]).is_err());
+        assert!(vet_public_addrs(vec![blocked]).is_err());
+        assert!(vet_public_addrs(vec![public, blocked]).is_err());
+        assert_eq!(vet_public_addrs(vec![public]).unwrap(), vec![public]);
+        let current = Url::parse("https://example.com/jobs").unwrap();
+        let mut headers = reqwest::header::HeaderMap::new();
+        for value in ["https://127.0.0.1/","//169.254.169.254/","http://example.com/",
+            "https://example.com:8080/","https://u:p@example.com/","https://metadata.google.internal/"] {
+            headers.insert(reqwest::header::LOCATION, value.parse().unwrap());
+            assert!(public_redirect_target(&current, &headers).is_err(), "{value}");
+        }
+        for value in ["https://another.example.com/","/jobs/42"] {
+            headers.insert(reqwest::header::LOCATION, value.parse().unwrap());
+            assert!(public_redirect_target(&current, &headers).is_ok(), "{value}");
+        }
+    }
 
     #[test]
     fn robots_wildcards_and_shared_agent_groups() {

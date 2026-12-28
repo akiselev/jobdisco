@@ -1,6 +1,6 @@
 use crate::{
     ats::{detect_tenant, list_vendor_jobs}, browser::BrowserPool, common_crawl,
-    config::RuntimeConfig, db::Db, extract::{extract_detail_job, extract_page}, http::{FetchOptions, HttpFetcher},
+    config::RuntimeConfig, db::Db, extract::{extract_detail_job, extract_page}, http::{FetchOptions, HttpFetcher, validate_public_url},
     model::{AtsKind, FetchMode, JobDraft, PageFetch, ScanResult, ScanSummary, Tenant, TenantDraft},
 };
 use anyhow::{bail, Context, Result};
@@ -77,6 +77,7 @@ impl Scanner {
     }
 
     pub async fn discover_url(&self, url: &str, source: &str, register_generic: bool) -> Result<Vec<Tenant>> {
+        if self.cfg.public_only { validate_public_url(&Url::parse(url)?)?; }
         let mut tenants=Vec::new(); let mut keys=HashSet::new();
         if let Some(draft)=detect_tenant(url,source.to_string()) { let t=self.db.upsert_tenant(&draft)?; keys.insert(format!("{}:{}",t.ats,t.tenant_key)); tenants.push(t); }
         let page=self.fetch_page(url,FetchMode::Auto,false).await?;
@@ -99,12 +100,16 @@ impl Scanner {
     }
 
     pub async fn fetch_page(&self, url:&str, mode:FetchMode, expand:bool)->Result<PageFetch>{
+        if self.cfg.public_only && matches!(mode, FetchMode::Browser|FetchMode::Session) {
+            bail!("browser/session rendering disabled in public-only crawler");
+        }
         match mode {
             FetchMode::Http=>self.http_page(url).await,
             FetchMode::Browser=>self.browser_page(url,false,expand).await,
             FetchMode::Session=>self.browser_page(url,true,expand).await,
             FetchMode::Auto=>{
                 let page=self.http_page(url).await?; let extraction=extract_page(&page.final_url,&page.html);
+                if extraction.needs_browser && self.cfg.public_only { bail!("JavaScript rendering required; public-only crawler permits HTTP only"); }
                 if extraction.needs_browser { self.browser_page(url,false,expand).await.with_context(||format!("{url} needs a browser-rendered page; run `jobdisco browser setup` or set tenant mode=session")) } else { Ok(page) }
             }
         }
@@ -171,6 +176,7 @@ impl Scanner {
     }
 
     pub async fn common_crawl(&self, selector:&str, limit_per_family:usize, bulk:bool, only:&[String])->Result<common_crawl::CommonCrawlReport>{
+        if self.cfg.public_only { bail!("Common Crawl bulk discovery disabled in public-only crawler; import reviewed ATS URLs instead"); }
         common_crawl::scan(&self.db,selector,limit_per_family,bulk,&self.cfg.user_agent,only).await
     }
 }

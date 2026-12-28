@@ -113,6 +113,9 @@ use std::{path::Path, time::Duration};
 use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
 
 fn test_scanner(root: &Path) -> Scanner {
+    test_scanner_mode(root, false)
+}
+fn test_scanner_mode(root: &Path, public_only: bool) -> Scanner {
     let paths = AppPaths {
         data_dir: root.to_path_buf(),
         cache_dir: root.join("cache"),
@@ -123,6 +126,7 @@ fn test_scanner(root: &Path) -> Scanner {
     };
     let db = Db::open(&paths.db_path).unwrap();
     let mut cfg = RuntimeConfig::load();
+    cfg.public_only = public_only;
     cfg.global_concurrency = 3;
     cfg.per_host_concurrency = 1;
     cfg.min_host_delay = Duration::from_millis(100);
@@ -161,6 +165,30 @@ async fn mock_board(challenge: bool) -> (String, tokio::task::JoinHandle<()>) {
         }
     });
     (base, task)
+}
+
+#[tokio::test]
+async fn public_only_rpc_refuses_private_sources_and_rendering_before_network() {
+    let root = tempfile::tempdir().unwrap();
+    let scanner = test_scanner_mode(root.path(), true);
+    let ping = dispatch(&scanner, RpcRequest::Ping).await.unwrap().data.unwrap();
+    assert_eq!(ping["public_only"], true);
+    assert_eq!(ping["db"], scanner.db.path().to_str().unwrap());
+    let make_source = |url: &str, mode: FetchMode| RpcRequest::TenantPut {
+        ats: AtsKind::Generic, tenant_key: "synthetic".into(),
+        careers_url: url.into(), company_name: None, company_domain: None,
+        source: "test".into(), fetch_mode: mode,
+    };
+    // These are synthetically denied before opening any network connection.
+    assert!(dispatch(&scanner, make_source("https://169.254.169.254/", FetchMode::Http)).await.is_err());
+    assert!(dispatch(&scanner, make_source("https://example.com/", FetchMode::Session)).await.is_err());
+    assert!(dispatch(&scanner, RpcRequest::Fetch{url: "https://example.com/".into(), mode: FetchMode::Browser, expand:true}).await.is_err());
+    assert!(dispatch(&scanner, RpcRequest::Fetch{url: "https://127.0.0.1/".into(), mode: FetchMode::Http, expand:false}).await.is_err());
+    assert!(dispatch(&scanner, RpcRequest::Discover{url: "https://[::1]/".into(), source:"test".into(), register_generic:true}).await.is_err());
+    assert!(dispatch(&scanner, RpcRequest::CommonCrawl{selector:"latest".into(),limit_per_family:1,bulk:true,only:vec![]}).await.is_err());
+    assert!(dispatch(&scanner, make_source("https://example.com/jobs", FetchMode::Http)).await.unwrap().ok);
+    assert!(dispatch(&scanner, RpcRequest::TenantMode{tenant:"generic:synthetic".into(),mode:FetchMode::Browser}).await.is_err());
+    assert_eq!(scanner.db.list_tenants(false, 10).unwrap().len(), 1);
 }
 
 #[tokio::test]
