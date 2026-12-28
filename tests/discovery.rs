@@ -17,6 +17,13 @@ fn detects_supported_tenants() {
         assert_eq!(found.ats, kind);
         assert_eq!(found.tenant_key, key);
     }
+    // Direct subdomain ATS board roots need no path to identify the tenant.
+    assert_eq!(detect_tenant("https://acme.recruitee.com", "test").unwrap().tenant_key, "acme");
+    assert_eq!(detect_tenant("https://acme.jobs.personio.de/", "test").unwrap().tenant_key, "acme");
+    assert_eq!(detect_tenant("https://acme.teamtailor.com", "test").unwrap().tenant_key, "acme.teamtailor.com");
+    assert!(detect_tenant("https://otherteamtailor.example/", "test").is_none());
+    assert!(detect_tenant("https://ghr.wd1.myworkdayjobs.com", "test").is_none());
+    assert!(detect_tenant("https://user:pass@jobs.lever.co/acme", "test").is_none());
     // Workday site path must be preserved in the careers URL (bare host 406s).
     let wd = detect_tenant("https://ghr.wd1.myworkdayjobs.com/en-US/Lateral-US/job/x", "test").unwrap();
     assert_eq!(wd.careers_url, "https://ghr.wd1.myworkdayjobs.com/Lateral-US");
@@ -91,4 +98,130 @@ fn decodes_double_escaped_entities_in_detail_fallback() {
     let job = extract_detail_job("https://example.com/jobs/x", html).unwrap();
     assert_eq!(job.title, "Credit Underwriter - Global Wealth & Investment Management");
     assert_eq!(job.location.as_deref(), Some("New York, NY & NJ"));
+}
+
+use jobdisco::{
+    browser::BrowserPool,
+    config::{AppPaths, RuntimeConfig},
+    db::Db,
+    http::HttpFetcher,
+    model::{JobDraft, JobQuery, JobStatus, TenantDraft, FetchMode, ScanSummary, Tenant},
+    rpc::{dispatch, RpcRequest},
+    scanner::Scanner,
+};
+use std::{path::Path, time::Duration};
+use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
+
+fn test_scanner(root: &Path) -> Scanner {
+    let paths = AppPaths {
+        data_dir: root.to_path_buf(),
+        cache_dir: root.join("cache"),
+        config_dir: root.join("config"),
+        db_path: root.join("jobdisco.sqlite"),
+        browser_runtime_dir: root.join("browser-runtime"),
+        chrome_profile_dir: root.join("chrome-profile"),
+    };
+    let db = Db::open(&paths.db_path).unwrap();
+    let mut cfg = RuntimeConfig::load();
+    cfg.global_concurrency = 3;
+    cfg.per_host_concurrency = 1;
+    cfg.min_host_delay = Duration::from_millis(100);
+    let http = HttpFetcher::new(db.clone(), cfg.clone()).unwrap();
+    let browser = BrowserPool::new(paths, db.clone(), 1).unwrap();
+    Scanner::new(db, http, browser, cfg)
+}
+
+async fn mock_board(challenge: bool) -> (String, tokio::task::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let task = tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut req = Vec::new();
+            let mut buf = [0; 1024];
+            while !req.windows(4).any(|b| b == b"\r\n\r\n") {
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                if n == 0 { break; }
+                req.extend_from_slice(&buf[..n]);
+            }
+            let req = String::from_utf8_lossy(&req);
+            let path = req.split_whitespace().nth(1).unwrap_or("");
+            let (status, headers, body) = if path == "/robots.txt" {
+                ("200 OK", "Content-Type: text/plain\r\n", "User-agent: *\nAllow: /")
+            } else if challenge {
+                ("200 OK", "Content-Type: text/html\r\ncf-mitigated: challenge\r\n", "<html><title>Just a moment...</title></html>")
+            } else if path == "/careers" {
+                ("200 OK", "Content-Type: text/html\r\n", "<html><a href='/jobs/a'>Engineer A</a><a href='/jobs/b'>Engineer B</a></html>")
+            } else if path == "/jobs/a" {
+                ("200 OK", "Content-Type: text/html\r\n", r#"<html><script type="application/ld+json">{"@type":"JobPosting","title":"Engineer A","description":"Engineering role","identifier":{"value":"a"}}</script></html>"#)
+            } else {
+                ("404 Not Found", "Content-Type: text/plain\r\n", "no such job")
+            };
+            let response = format!("HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            let _ = stream.write_all(response.as_bytes()).await;
+        }
+    });
+    (base, task)
+}
+
+#[tokio::test]
+async fn access_denial_or_partial_listing_preserves_prior_jobs() {
+    for challenge in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let scanner = test_scanner(root.path());
+        let (base, server) = mock_board(challenge).await;
+        let tenant = scanner.db.upsert_tenant(&TenantDraft {
+            ats: AtsKind::Generic, tenant_key: "test-board".into(), careers_url: format!("{base}/careers"),
+            company_domain: None, company_name: Some("Example".into()), discovered_from: "mock".into(),
+            fetch_mode: FetchMode::Http, metadata: serde_json::Value::Null,
+        }).unwrap();
+        let previous = JobDraft {
+            external_id: "old".into(), canonical_url: format!("{base}/jobs/old"),
+            apply_url: format!("{base}/jobs/old"), company: "Example".into(), title: "Prior job".into(),
+            description: "Previously verified".into(), location: None, remote: None, department: None,
+            employment_type: None, compensation: None, published_at: None, raw: serde_json::Value::Null,
+        };
+        scanner.db.replace_tenant_jobs(&tenant, &[previous]).unwrap();
+        let existing = scanner.db.list_jobs(&JobQuery { active: Some(true), limit: 10, ..Default::default() }).unwrap();
+        scanner.db.set_job_status(&[existing[0].id.clone()], JobStatus::Accepted).unwrap();
+        let result = scanner.scan_tenant(tenant.clone()).await;
+        let error = result.error.expect("scan must not accept interstitial/incomplete snapshot");
+        assert!(error.contains(if challenge { "access interstitial" } else { "generic detail crawl incomplete" }), "{error}");
+        let active = scanner.db.list_jobs(&JobQuery { active: Some(true), limit: 10, ..Default::default() }).unwrap();
+        assert_eq!(active.len(), 1);
+        assert_eq!(active[0].external_id, "old");
+        assert_eq!(active[0].status, JobStatus::Accepted);
+        assert!(scanner.db.get_tenant(&tenant.id).unwrap().unwrap().last_error.is_some());
+        if challenge { assert!(scanner.db.host_blocked_until("127.0.0.1").unwrap().is_some()); }
+        server.abort();
+    }
+}
+
+/// Explicit opt-in public feed smoke test: uses a NEW dedicated directory,
+/// never the caller's normal database or browser profile.
+#[tokio::test]
+#[ignore = "requires public ATS network access and a fresh JOBDISCO_PILOT_DIR"]
+async fn live_public_ats_pilot() {
+    let root = std::path::PathBuf::from(std::env::var_os("JOBDISCO_PILOT_DIR").expect("set an explicit pilot output directory"));
+    std::fs::create_dir_all(&root).unwrap();
+    assert!(!root.join("jobdisco.sqlite").exists(), "refusing to touch an existing pilot database");
+    let scanner = test_scanner(&root);
+    let urls = [
+        "https://jobs.ashbyhq.com/oratomic",
+        "https://jobs.ashbyhq.com/revel",
+        "https://apply.workable.com/molecular-instruments/",
+    ].into_iter().map(ToOwned::to_owned).collect();
+    let sources = dispatch(&scanner, RpcRequest::TenantImport { urls, source: "official-employer-boards".into() }).await.unwrap();
+    let tenants: Vec<Tenant> = serde_json::from_value(sources.data.unwrap()).unwrap();
+    assert_eq!(tenants.len(), 3);
+    let ids = tenants.iter().map(|tenant| tenant.id.clone()).collect();
+    let response = dispatch(&scanner, RpcRequest::TenantScan { tenants: ids }).await.unwrap();
+    let summary: ScanSummary = serde_json::from_value(response.data.unwrap()).unwrap();
+    std::fs::write(root.join("scan.json"), serde_json::to_vec_pretty(&summary).unwrap()).unwrap();
+    let jobs = scanner.db.list_jobs(&JobQuery { active: Some(true), limit: 10_000, ..Default::default() }).unwrap();
+    let mut output = String::new();
+    for job in &jobs { output.push_str(&serde_json::to_string(job).unwrap()); output.push('\n'); }
+    std::fs::write(root.join("jobs.ndjson"), output).unwrap();
+    println!("pilot summary: {}", serde_json::to_string_pretty(&summary).unwrap());
+    println!("active jobs: {}; tenants: {}", jobs.len(), tenants.len());
+    assert!(summary.succeeded > 0 && !jobs.is_empty(), "no successful nonempty public feed in pilot");
 }

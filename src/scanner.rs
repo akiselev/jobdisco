@@ -4,9 +4,10 @@ use crate::{
     model::{AtsKind, FetchMode, JobDraft, PageFetch, ScanResult, ScanSummary, Tenant, TenantDraft},
 };
 use anyhow::{bail, Context, Result};
+use dashmap::DashMap;
 use futures::{stream, StreamExt};
 use std::{collections::{HashSet, VecDeque}, sync::Arc};
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore};
 use url::Url;
 
 #[derive(Clone)]
@@ -15,12 +16,19 @@ pub struct Scanner {
     pub http: HttpFetcher,
     pub browser: BrowserPool,
     pub cfg: RuntimeConfig,
+    // Shared by manual RPC scans and the background scheduler.
+    inflight: Arc<DashMap<String, Arc<Mutex<()>>>>,
 }
 
 impl Scanner {
-    pub fn new(db: Db, http: HttpFetcher, browser: BrowserPool, cfg: RuntimeConfig) -> Self { Self { db, http, browser, cfg } }
+    pub fn new(db: Db, http: HttpFetcher, browser: BrowserPool, cfg: RuntimeConfig) -> Self { Self { db, http, browser, cfg, inflight: Arc::new(DashMap::new()) } }
 
     pub async fn scan_tenant(&self, tenant: Tenant) -> ScanResult {
+        // Prevent overlapping snapshots of the same tenant (manual vs scheduled).
+        let lock = self.inflight.entry(tenant.id.clone()).or_insert_with(|| Arc::new(Mutex::new(()))).clone();
+        let Ok(_guard) = lock.try_lock() else {
+            return ScanResult { tenant_id:tenant.id,ats:tenant.ats,tenant_key:tenant.tenant_key,jobs_seen:0,jobs_changed:0,newly_discovered_tenants:0,transport:"busy".into(),error:Some("tenant scan already in progress".into()) };
+        };
         match self.scan_tenant_inner(&tenant).await {
             Ok((jobs, discovered, transport)) => {
                 let inferred_name = jobs.iter().map(|j| j.company.trim()).find(|name| !name.is_empty() && *name != tenant.tenant_key.as_str()).map(ToOwned::to_owned);
@@ -110,18 +118,33 @@ impl Scanner {
     async fn browser_page(&self,url:&str,session:bool,expand:bool)->Result<PageFetch>{
         let _lease=self.http.acquire_browser(url,true).await?;
         let page=self.browser.fetch(url,session,expand).await?;
-        self.http.record_browser_result(&page.final_url,page.status)?;
+        self.http.record_browser_result(&page.final_url,page.status,&page.html)?;
         Ok(page)
     }
 
     async fn generic_jobs(&self, tenant:&Tenant)->Result<(Vec<JobDraft>,usize,String)>{
         let mut queue=VecDeque::from([tenant.careers_url.clone()]); let mut seen_pages=HashSet::new(); let mut job_links=HashSet::new(); let mut jobs=Vec::new(); let mut discovered=HashSet::new(); let mut transport="http".to_string();
         while let Some(url)=queue.pop_front(){
-            if seen_pages.len()>=self.cfg.max_generic_pages || !seen_pages.insert(url.clone()){continue}
+            if seen_pages.contains(&url) { continue; }
+            if seen_pages.len() >= self.cfg.max_generic_pages {
+                bail!("generic listing crawl incomplete: page limit reached before pagination finished");
+            }
+            seen_pages.insert(url.clone());
             let page=self.fetch_page(&url,tenant.fetch_mode,true).await?; transport=page.transport.clone();
+            if !page.status.is_some_and(|status| (200..300).contains(&status)) {
+                bail!("generic listing returned no successful response: {}", page.final_url);
+            }
             let extraction=extract_page(&page.final_url,&page.html);
             for mut job in extraction.jobs { normalize_generic_job(&mut job,tenant); jobs.push(job); }
-            for link in extraction.job_links { if job_links.len()<self.cfg.max_generic_jobs {job_links.insert(link);} }
+            for link in extraction.job_links {
+                // External ATS links are registered as separate tenants below.
+                // Do not follow arbitrary off-origin links in a generic crawl.
+                if !same_host(&tenant.careers_url, &link) { continue; }
+                if !job_links.contains(&link) && job_links.len() >= self.cfg.max_generic_jobs {
+                    bail!("generic listing crawl incomplete: job limit reached");
+                }
+                job_links.insert(link);
+            }
             for next in extraction.next_links { if same_host(&tenant.careers_url,&next) && !seen_pages.contains(&next){queue.push_back(next);} }
             for candidate in extraction.candidate_links {
                 if let Some(draft)=detect_tenant(&candidate,format!("page:{}",tenant.id)) { let key=format!("{}:{}",draft.ats,draft.tenant_key); if key!=format!("{}:{}",tenant.ats,tenant.tenant_key) && discovered.insert(key){let _=self.db.upsert_tenant(&draft)?;} }
@@ -131,14 +154,19 @@ impl Scanner {
         let details=job_links.into_iter().filter(|u|!existing.contains(u)).take(self.cfg.max_generic_jobs).collect::<Vec<_>>();
         let scanner=self.clone(); let mode=tenant.fetch_mode; let tenant_owned=tenant.clone();
         let mut fetched=stream::iter(details.into_iter().map(move |url|{let scanner=scanner.clone();let tenant=tenant_owned.clone();async move{
-            let page=scanner.fetch_page(&url,mode,false).await?; let extraction=extract_page(&page.final_url,&page.html); let mut out=extraction.jobs;
+            let page=scanner.fetch_page(&url,mode,false).await?;
+            if !page.status.is_some_and(|status| (200..300).contains(&status)) {
+                bail!("generic detail returned no successful response: {}", page.final_url);
+            }
+            let extraction=extract_page(&page.final_url,&page.html); let mut out=extraction.jobs;
             if out.is_empty() { if let Some(job)=extract_detail_job(&page.final_url,&page.html) { out.push(job); } }
+            if out.is_empty() { bail!("generic detail did not yield a job: {}", page.final_url); }
             for j in &mut out{normalize_generic_job(j,&tenant);} Ok::<_,anyhow::Error>(out)
         }})).buffer_unordered(self.cfg.per_host_concurrency.max(1));
         let mut detail_failures=0usize; let mut detail_attempts=0usize;
         while let Some(result)=fetched.next().await{detail_attempts+=1;match result{Ok(mut found)=>jobs.append(&mut found),Err(_)=>detail_failures+=1}}
-        if detail_attempts>=5 && detail_failures*3>detail_attempts { bail!("generic detail crawl incomplete: {detail_failures}/{detail_attempts} detail pages failed"); }
         dedup_generic(&mut jobs);
+        ensure_generic_snapshot(detail_attempts, detail_failures, jobs.len(), self.cfg.max_generic_jobs)?;
         Ok((jobs,discovered.len(),transport))
     }
 
@@ -150,3 +178,31 @@ impl Scanner {
 fn normalize_generic_job(job:&mut JobDraft,tenant:&Tenant){if job.company.trim().is_empty(){job.company=tenant.company_name.clone().unwrap_or_else(||tenant.tenant_key.clone())} if job.apply_url.trim().is_empty(){job.apply_url=job.canonical_url.clone()}}
 fn dedup_generic(jobs:&mut Vec<JobDraft>){let mut seen=HashSet::new();jobs.retain(|j|!j.title.trim().is_empty()&&seen.insert((j.external_id.clone(),j.canonical_url.clone())))}
 fn same_host(a:&str,b:&str)->bool{match(Url::parse(a),Url::parse(b)){(Ok(a),Ok(b))=>a.host_str()==b.host_str(),_=>false}}
+
+// Generic extraction is heuristic: a zero result is not evidence of no vacancies.
+fn ensure_generic_snapshot(attempts: usize, failures: usize, jobs: usize, max_jobs: usize) -> Result<()> {
+    if failures > 0 {
+        bail!("generic detail crawl incomplete: {failures}/{attempts} detail pages failed");
+    }
+    if jobs == 0 {
+        bail!("generic crawl found no verifiable postings; cannot establish an authoritative empty board");
+    }
+    if jobs > max_jobs {
+        bail!("generic listing crawl incomplete: job limit exceeded");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ensure_generic_snapshot;
+
+    #[test]
+    fn incomplete_generic_cannot_deactivate_previous_jobs() {
+        assert!(ensure_generic_snapshot(1, 1, 0, 10).is_err());
+        assert!(ensure_generic_snapshot(2, 1, 1, 10).is_err());
+        assert!(ensure_generic_snapshot(0, 0, 0, 10).is_err());
+        assert!(ensure_generic_snapshot(3, 0, 11, 10).is_err());
+        assert!(ensure_generic_snapshot(3, 0, 3, 10).is_ok());
+    }
+}

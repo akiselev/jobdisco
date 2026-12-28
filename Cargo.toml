@@ -32,6 +32,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 url = "2.5"
 uuid = { version = "1.24", features = ["v4", "serde"] }
+# Passive detection only: no browser solver, credentials, or TLS replacement.
+wafkit-detector = { git = "https://github.com/akiselev/wafkit-rs", rev = "8658ed15ccb5fbd0022729e84cb52092fa956a7d" }
 
 [dev-dependencies]
 tempfile = "3.15"

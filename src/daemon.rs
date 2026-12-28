@@ -18,10 +18,10 @@ pub async fn maybe_run_bootstrap()->Result<bool>{
     bootstrap.run_embedded_fn(move |_context,mut incoming,mut shutdown|{
         let scanner=scanner.clone(); async move{
             let background=scanner.clone();
-            let scheduler=tokio::spawn(async move{
+            let scheduler=cfg.scheduler_enabled.then(|| tokio::spawn(async move{
                 let mut tick=tokio::time::interval(cfg.scheduler_tick); tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                 loop{tick.tick().await; if let Err(error)=background.scan_due(cfg.global_concurrency).await{tracing::warn!(%error,"background scan failed");}}
-            });
+            }));
             loop{
                 tokio::select!{
                     item=poll_fn(|cx|Pin::new(&mut incoming).poll_next(cx))=>{
@@ -40,7 +40,7 @@ pub async fn maybe_run_bootstrap()->Result<bool>{
                     _=shutdown.requested()=>break,
                 }
             }
-            scheduler.abort();
+            if let Some(scheduler)=scheduler { scheduler.abort(); }
             Ok::<_,io::Error>(())
         }
     }).await?;
