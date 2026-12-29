@@ -324,3 +324,20 @@ fn public_platform_tenant_discovery_uses_actual_board_identity() {
         r#"<a href="/Recruiting/Jobs/All/97018aeb-2740-4480-b511-306af87c33c1">All Jobs</a>"#);
     assert!(ex.candidate_links.iter().any(|u|detect_tenant(u,"test").is_some()));
 }
+
+#[test]
+fn explicit_trinet_closure_overrides_retained_description() {
+    let url="https://app.trinethire.com/companies/123-acme/jobs/456-engineer";
+    let ordinary=format!(r#"<h1>Engineer</h1><main>{}</main><script type="application/ld+json">{{"@type":"JobPosting","title":"Engineer","description":"{}","url":"{}"}}</script>"#,"word ".repeat(50),"word ".repeat(50),url);
+    for status in ["This job is currently not open for applications.","This position has been filled."]{
+        let html=format!("{ordinary}<div class='row'>{status}</div>");
+        let parsed=extract_page(url,&html);
+        assert!(parsed.explicitly_closed);
+        assert!(parsed.jobs.is_empty());
+        assert!(extract_detail_job(url,&html).is_none());
+        // Same phrase on another host is not authoritative closure evidence.
+        assert!(!extract_page("https://acme.com/jobs/456",&html).explicitly_closed);
+    }
+    assert!(!extract_page(url,&ordinary).explicitly_closed);
+    assert!(!extract_page(url,"<h1>Unavailable</h1>").explicitly_closed);
+}

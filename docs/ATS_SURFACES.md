@@ -257,3 +257,21 @@ is not evidence of public unauthenticated access. No public adapter was
 verified. Do not switch identities, browser sessions or endpoints to evade
 an explicit access decision. The employer's own alternative recruiting
 page can be considered independently if public and permitted.
+
+## Explicit closure beats stale listing (TriNet Hire)
+
+On December 28 the official [Prolacta careers page](https://www.prolacta.com/en-us/about/careers/)
+advertised ten roles. A separate bounded public GET verification retrieved
+all ten linked TriNet details successfully (HTTP 200); **all ten explicitly
+said applications were closed**, despite retaining full descriptions.
+The [process mechanic detail](https://app.trinethire.com/companies/16057-prolacta-bioscience/jobs/125937-process-mechanic-technician-ii)
+is a concrete negative control. Six details had the exact status
+`This job is currently not open for applications.`, four
+`This position has been filled.`; both were standalone div.row status
+texts. Recognize this explicit vendor-specific closure before structured
+or fallback extraction. Generic unknown/unreadable pages still fail
+snapshot validation; no broad phrase-matching or assumption that empty
+means closed. A complete cross-origin employer-to-TriNet adapter is
+still pending; do not convert Prolacta's ten stale job links into ten
+vacancies or claim a full ATS snapshot. Preserve its employer source
+for later rechecks.

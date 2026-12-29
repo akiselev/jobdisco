@@ -13,12 +13,18 @@ pub struct PageExtraction {
     pub next_links: Vec<String>,
     pub candidate_links: Vec<String>,
     pub needs_browser: bool,
+    pub explicitly_closed: bool,
 }
 
 pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
     let document = Html::parse_document(html);
     let mut out = PageExtraction::default();
     let base = Url::parse(base_url).ok();
+    if trinet_explicitly_closed(base_url, &document) {
+        out.explicitly_closed = true;
+        return out;
+    }
+
 
     if let Ok(selector) = Selector::parse("script[type='application/ld+json']") {
         for node in document.select(&selector) {
@@ -82,6 +88,23 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         }
     }
     out
+}
+
+// A TriNet Hire detail may retain a full description long after the
+// application closes. Match only the exact observed status rows on the
+// vendor's actual numeric posting path; do not infer closure from an
+// inaccessible page, absent apply link, or arbitrary description text.
+fn trinet_explicitly_closed(page_url: &str, document: &Html) -> bool {
+    let Ok(u)=Url::parse(page_url) else { return false };
+    if u.scheme()!="https" || u.host_str()!=Some("app.trinethire.com") { return false }
+    let parts=u.path().trim_matches('/').split('/').collect::<Vec<_>>();
+    if parts.len()!=4 || parts[0]!="companies" || parts[2]!="jobs" ||
+        !parts[3].split('-').next().is_some_and(|x|!x.is_empty()&&x.bytes().all(|b|b.is_ascii_digit())) { return false }
+    let selector=Selector::parse("div.row").expect("static selector");
+    document.select(&selector).any(|e|{
+        let status=e.text().collect::<Vec<_>>().join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
+        matches!(status.as_str(),"This job is currently not open for applications."|"This position has been filled.")
+    })
 }
 
 /// Schema.org microdata is common in employer-authored pages that have
@@ -197,6 +220,7 @@ fn jsonld_location(v: Option<&Value>) -> Option<String> {
 /// the caller supplies that context from listing-page link discovery.
 pub fn extract_detail_job(page_url: &str, html: &str) -> Option<JobDraft> {
     let document = Html::parse_document(html);
+    if trinet_explicitly_closed(page_url,&document) { return None; }
     let title = first_text(&document, &["h1", "main h2", "article h1"])
         .or_else(|| meta_content(&document, "meta[property='og:title']"))?
         .trim()

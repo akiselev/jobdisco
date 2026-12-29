@@ -205,7 +205,9 @@ impl Scanner {
             if !page.status.is_some_and(|status| (200..300).contains(&status)) {
                 bail!("generic detail returned no successful response: {}", page.final_url);
             }
-            let extraction=extract_page(&page.final_url,&page.html); let mut out=extraction.jobs;
+            let extraction=extract_page(&page.final_url,&page.html);
+            if extraction.explicitly_closed { return Ok::<Vec<JobDraft>,anyhow::Error>(Vec::new()); }
+            let mut out=extraction.jobs;
             if out.is_empty() && Url::parse(&url)?.host_str().is_some_and(|h|h.ends_with(".applytojob.com")) {
                 out.push(crate::local_boards::jazz_detail(&url,&page.html)?);
             }

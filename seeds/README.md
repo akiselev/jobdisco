@@ -102,3 +102,16 @@ board identifiers, then hand validated URLs to the existing bounded crawler.
 If a small business has no ATS, retain its official career or company site
 for human review; never fabricate a vacancy. Avoid personal contact/owner
 information in bulk corpora. No external outreach or application actions.
+
+Additional high-quality employer-first source (discovered Dec 28):
+[California Competes tax credit awardee list](https://business.ca.gov/awardee-list/)
+and [grant awardee list](https://business.ca.gov/grant-awardee-list/).
+The tables publish agreement date, company, location, industry, promised net
+employment increase, investment, award and recapture. Use final approvals
+and follow recapture/termination, never equate commitments with current job
+openings or headcount. The [Dec 2 final approval notice](https://business.ca.gov/wp-content/uploads/CCTC-Meeting-Approval-12-2-26-2.pdf#page=2)
+records K2 Space's Torrance expansion (1,161 net employment commitment);
+its official [Greenhouse board](https://job-boards.greenhouse.io/k2spacecorporation)
+is a separate vacancy-source candidate. The awardee table page was retrieved
+but its displayed table requires rendering/data discovery; no bulk extraction
+or live hiring verification is claimed.
