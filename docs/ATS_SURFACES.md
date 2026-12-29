@@ -392,3 +392,14 @@ location sets (including Pasadena) against the listing tooltip; the
 captured 22-location Supervisor Virtual Construction detail 6844 and
 single-location DevOps detail both pass offline. A full subsequent live
 snapshot remains pending at this commit.
+
+Third guarded isolated scan processed further details for 355 seconds,
+then stopped safely at an Oracle HCM Senior Cloud Functional Analyst page
+with an optional Overview heading before Job Description. The adapter now
+locates that exact description heading and retains the observed separate
+Overview paragraph, with captured detail requisition 6736 and full location
+set verified along with 7154 and 6844. The captured-page and synthetic
+negative tests pass. No fourth whole-board request in this session; all 55
+detail pages have not yet been validated in one successful real scan, so
+keep this pilot out of production enrollment until a later bounded scan
+succeeds.

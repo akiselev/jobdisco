@@ -160,6 +160,16 @@ fn listing(url: &Url, html: &str, number: usize, cap: usize) -> Result<Page> {
     };
     Ok(Page { rows, total, next })
 }
+fn next_element(h: ElementRef<'_>) -> Option<ElementRef<'_>> {
+    let mut n = h.next_sibling();
+    while let Some(node) = n {
+        if let Some(el) = ElementRef::wrap(node) {
+            return Some(el);
+        }
+        n = node.next_sibling();
+    }
+    None
+}
 fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
     ensure!(&row.url == final_url, "ACCO detail redirected");
     let doc = Html::parse_document(html);
@@ -176,17 +186,35 @@ fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
         headings == [row.title.clone()],
         "ACCO detail title mismatch"
     );
-    let headings = doc.select(&sel(".entry h2")).map(text).collect::<Vec<_>>();
+    let headings = doc.select(&sel(".entry h2")).collect::<Vec<_>>();
+    let desc = headings
+        .iter()
+        .filter(|h| text(**h) == "Job Description")
+        .collect::<Vec<_>>();
     ensure!(
-        headings.first().is_some_and(|h| h == "Job Description"),
-        "ACCO description heading missing"
+        desc.len() == 1,
+        "ACCO description heading missing or ambiguous"
     );
-    let bodies = doc.select(&sel(".entry h2 + div")).collect::<Vec<_>>();
+    let body = next_element(**desc.first().unwrap()).context("ACCO missing description body")?;
     ensure!(
-        bodies.len() == 1,
-        "ACCO description container missing or ambiguous"
+        body.value().name() == "div",
+        "ACCO description container invalid"
     );
-    let description = strip_html(&bodies[0].inner_html());
+    let mut description = strip_html(&body.inner_html());
+    // Some Oracle-sync posts advertise a location/work arrangement in a
+    // separate Overview paragraph above Job Description. Preserve it.
+    let overview = headings
+        .iter()
+        .filter(|h| text(**h) == "Overview")
+        .collect::<Vec<_>>();
+    ensure!(overview.len() <= 1, "ACCO multiple overview headings");
+    if let Some(h) = overview.first() {
+        let p = next_element(**h).context("ACCO missing overview")?;
+        ensure!(p.value().name() == "p", "ACCO unknown overview container");
+        let overview = text(p);
+        ensure!(!overview.is_empty(), "ACCO blank overview");
+        description = format!("{overview}\n\n{description}");
+    }
     ensure!(
         description.split_whitespace().count() >= 20,
         "ACCO description missing or incomplete"
@@ -372,6 +400,15 @@ mod tests {
         let j = detail(r, &r.url, &h).unwrap();
         assert_eq!(j.external_id, "7154");
         assert_eq!(j.location.as_deref(), Some(FULL_PLACE));
+        let overview = h.replace(
+            "<h2>Job Description</h2>",
+            "<h2>Overview</h2><p>Four days onsite.</p><h2>Job Description</h2>",
+        );
+        assert!(detail(r, &r.url, &overview)
+            .unwrap()
+            .description
+            .starts_with("Four days onsite."));
+
         let mut multi = r.clone();
         multi.locations.push("Concord, CA, United States".into());
         let mh = h.replace("<strong>Location:</strong><span class=\"num\">Pasadena, CA, United States</span>", "<strong>Available Locations:</strong><ul class=\"job-location-list\"><li>Pasadena, CA, United States</li><li>Concord, CA, United States</li></ul>");
@@ -450,6 +487,18 @@ mod tests {
             assert_eq!(parsed.external_id, "6844");
             assert_eq!(row.locations.len(), 22);
         }
+        if let Ok(analyst) = std::fs::read_to_string(dir.join("acco_analyst.html")) {
+            let row = rows
+                .iter()
+                .find(|r| r.url.path() == "/jobs/oracle-hcm-senior-cloud-functional-analyst/")
+                .unwrap();
+            let job = detail(row, &row.url, &analyst).unwrap();
+            assert_eq!(job.external_id, "6736");
+            assert!(job
+                .description
+                .starts_with("This position is four days onsite"));
+        }
+
         println!(
             "ACCO {} unique public listing links; one detail {} matched",
             rows.len(),
