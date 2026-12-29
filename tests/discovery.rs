@@ -341,3 +341,42 @@ fn explicit_trinet_closure_overrides_retained_description() {
     assert!(!extract_page(url,&ordinary).explicitly_closed);
     assert!(!extract_page(url,"<h1>Unavailable</h1>").explicitly_closed);
 }
+
+#[test]
+fn keyset_cursor_matches_storage_timestamp_across_a_shared_scan_time() {
+    use std::collections::HashSet;
+    let root = tempfile::tempdir().unwrap();
+    let db = Db::open(&root.path().join("jobdisco.sqlite")).unwrap();
+    let tenant = db.upsert_tenant(&TenantDraft {
+        ats: AtsKind::Generic, tenant_key: "boundary".into(),
+        careers_url: "https://example.org/careers".into(),
+        company_domain: None, company_name: Some("Fixture".into()),
+        discovered_from: "test".into(), fetch_mode: FetchMode::Http,
+        metadata: serde_json::Value::Null,
+    }).unwrap();
+    let jobs = (0..1232).map(|i| JobDraft {
+        external_id: i.to_string(),
+        canonical_url: format!("https://example.org/jobs/{i}"),
+        apply_url: format!("https://example.org/jobs/{i}"),
+        company: "Fixture".into(), title: "Engineer".into(),
+        description: "Test posting".into(), location: None, remote: None,
+        department: None, employment_type: None, compensation: None,
+        published_at: None, raw: serde_json::Value::Null,
+    }).collect::<Vec<_>>();
+    db.replace_tenant_jobs(&tenant, &jobs).unwrap();
+    let first = db.list_jobs(&JobQuery { limit: 1000, ..Default::default() }).unwrap();
+    assert_eq!(first.len(), 1000);
+    // The CLI uses these exact fields returned by JSON RPC to construct its cursor.
+    let cursor = serde_json::to_value(first.last().unwrap()).unwrap();
+    let stamp = cursor["last_seen_at"].as_str().unwrap();
+    assert!(stamp.ends_with('Z'));
+    let next = db.list_jobs(&JobQuery {
+        limit: 1000,
+        before_last_seen_at: Some(stamp.into()),
+        before_id: Some(cursor["id"].as_str().unwrap().into()),
+        ..Default::default()
+    }).unwrap();
+    assert_eq!(next.len(), 232);
+    let unique = first.iter().chain(&next).map(|job| &job.id).collect::<HashSet<_>>();
+    assert_eq!(unique.len(), 1232);
+}

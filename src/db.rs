@@ -312,9 +312,14 @@ impl Db {
         // Keyset cursor pagination: seek with an index instead of OFFSET scanning.
         // Cursor is exclusive on (last_seen_at DESC, id DESC); always used when both parts are set.
         if let (Some(last_seen_at), Some(id)) = (&q.before_last_seen_at, &q.before_id) {
+            // SQLite stores UTC timestamps with "+00:00", but JSON RPC's
+            // DateTime serializer emits "Z". Normalize to the storage format
+            // before lexical comparison, or all rows sharing the cursor time
+            // incorrectly precede the "Z" boundary and repeat on later pages.
+            let stored_cursor = ts(parsed(last_seen_at.clone()).context("invalid last_seen_at cursor")?);
             sql.push_str(&format!(" AND (j.last_seen_at < ?{} OR (j.last_seen_at = ?{} AND j.id < ?{}))", values.len()+1, values.len()+2, values.len()+3));
-            values.push(last_seen_at.clone().into());
-            values.push(last_seen_at.clone().into());
+            values.push(stored_cursor.clone().into());
+            values.push(stored_cursor.into());
             values.push(id.clone().into());
         }
         sql.push_str(&format!(" ORDER BY j.last_seen_at DESC, j.id DESC LIMIT ?{} OFFSET ?{}", values.len()+1, values.len()+2));
