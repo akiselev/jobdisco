@@ -398,3 +398,48 @@ application destination (never fetch forms). Unrecognized dates, changing
 pagination, unknown empty boards or failed details reject the snapshot.
 All requests use the guarded HTTP fetcher; the public robots file returned
 404 (ordinary missing), not a login or access-denied response.
+
+### TalentBrew: Sony Pictures and Cedars-Sinai category boards
+
+Two employer-hosted, server-rendered public category surfaces have been
+verified independently of their application systems:
+
+- [Sony Pictures Technology/InfoSec](https://www.sonypicturesjobs.com/category/technology-infosec-jobs/22978/8857024/1)
+  (16 listings: 15 + 1 at the next advertised page);
+- [Cedars-Sinai Information Technology](https://careers.cshs.org/category/information-technology-jobs/252/8196432/1)
+  (21 listings: 15 + 6 at the next advertised page).
+
+Both expose a TalentBrew `#search-results` element with organization,
+facet, current page, advertised total, page count and page size. The
+adapter requires those fields to match the configured category, exact
+same-board Next link, all rows and unique numeric posting URLs. It does
+not treat the category as the entire employer or infer category membership
+from a single role. No Ajax search endpoint is accessed: only the public
+HTML category and its announced page/detail links. Sony's robots policy
+contains no restrictions; Cedars' robots disallows `/search-jobs/` and
+that path is never requested. Other categories/organizations and dynamic
+variants remain unverified.
+
+Every detail must have a matching canonical URL, TalentBrew ID/org markers,
+visible title and requisition, structured JobPosting with matching company,
+title and location, and one consistent, actual public Apply destination.
+Sony uses Workday requisition IDs (`JR...`) in the announced external
+application path, with a verified optional numeric variant suffix such as
+`JR115360-1`; Cedars uses a numeric Oracle requisition in the announced
+public application URL fragment. The adapter does not fetch either
+application surface, especially not use TalentBrew to evade a denied
+Workday API. It imports the employer's own published description and
+qualifications as visible clean text. Sony's visible local posting date can
+differ by one day from the structured date; retain visible date and record
+structured date in selected provenance. Unknown or incomplete pages,
+missing Apply link, mismatched requisitions and expired explicit dates
+fail closed. No credential/session work.
+
+Isolated production Scanner tests on December 28/29 saved all 16 Sony
+and all 21 Cedars postings in temporary databases, respectively. The
+initial Sony run safely rejected its numeric Workday variant suffix;
+after validating the actual employer detail and adding that narrow case,
+the complete scan passed. Counts are observed category sizes, not a
+claim about eligibility or all employer vacancies. Reproduce with
+`cargo test --locked --lib live_talentbrew_sony -- --ignored --nocapture`
+and `cargo test --locked --lib live_talentbrew_cedars -- --ignored --nocapture`.

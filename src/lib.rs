@@ -19,3 +19,4 @@ mod pageup;
 mod dayforce_details;
 mod paycom;
 mod neogov;
+mod talentbrew;
