@@ -1,0 +1,342 @@
+{
+  "discovered_on": "2026-12-28",
+  "purpose": "42 newly discovered public LA-area employer source candidates (not active vacancies, scan receipts required). Also use Pasadena Bioscience Collaborative directory https://pasadenabiosci.org/companies/ as employer-discovery evidence only, not a source-counted company board.",
+  "sources": [
+    {
+      "company": "Rocket Lab",
+      "url": "https://job-boards.greenhouse.io/rocketlab",
+      "source_id": "source_aa17092fdc377da7d5d55a28",
+      "notes": "Greenhouse; Pasadena robotics and Long Beach. Official positions https://rocketlabcorp.com/careers/positions/ ; Pasadena job https://job-boards.greenhouse.io/rocketlab/jobs/8204599003.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Impulse Space",
+      "url": "https://impulsespace.pinpointhq.com/",
+      "source_id": "source_1ed59b9f7743afa9c94e1ccc",
+      "notes": "Pinpoint; Redondo Beach software/hardware. Official https://www.impulsespace.com/careers ; 204 global jobs visible, narrow local fit.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "OpenX",
+      "url": "https://jobs.lever.co/openx",
+      "source_id": "source_58e7c85b11368f875fee64a8",
+      "notes": "Lever; LA and US remote adtech, official https://www.openx.com/careers/ ; local scope https://jobs.lever.co/openx?location=Los+Angeles%2C+CA. Public search index only, board open unavailable.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Spokeo",
+      "url": "https://spokeo.na.teamtailor.com/jobs",
+      "source_id": "source_fb9fa462e4230e6249aa07af",
+      "notes": "Teamtailor; Pasadena company, remote-first, board 3 jobs; CA https://spokeo.na.teamtailor.com/jobs/564206-data-engineering-manager requires degree; don't recommend that role.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "MannKind",
+      "url": "https://recruitingbypaycor.com/career/CareerHome.action?clientId=8a7883c67b979504017bd02a03511b78",
+      "source_id": "source_eeac278faa6e47ad6176f28c",
+      "notes": "Paycor official link https://mannkindcorp.com/careers/ ; Westlake Village HQ, local roles visible, filter relevant postings.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "DNEG",
+      "url": "https://jobs.jobvite.com/double-negative-visual-effects/jobs",
+      "source_id": "source_33947dfbe9bc3db6ada54bad",
+      "notes": "Jobvite global VFX board rendered; LA studio https://jobs.jobvite.com/double-negative-visual-effects/job/oa95zfwH.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Disney",
+      "url": "https://www.disneycareers.com/en/employment/glendale-tecnologia-jobs/391/26715/6252001-5332921-5352423/4/1",
+      "source_id": "source_ef81866726cc76733cbb31f7",
+      "notes": "TalentBrew Glendale technology scope; employer listing, needs category validation. LA production tech posting https://www.disneycareers.com/en/job/los-angeles/production-systems-engineer-field-services/391/103260481248.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Paramount Skydance",
+      "url": "https://careers.paramount.com/",
+      "source_id": "source_2d0161a9710737abd3ba426f",
+      "notes": "SuccessFactors official careers board; Burbank enterprise AI tooling https://careers.paramount.com/job/Burbank-Lead-Software-Engineer-CA-91505/1390820700/ ; scope needs adapter.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Horizon Surgical Systems",
+      "url": "https://job-boards.greenhouse.io/horizonsurgicalsystems",
+      "source_id": "source_1f6c3d3bd377afb93374e2cc",
+      "notes": "Greenhouse rendered direct board, LA surgical robotics https://job-boards.greenhouse.io/horizonsurgicalsystems/jobs/5227577007.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Develo",
+      "url": "https://job-boards.greenhouse.io/applytodevelo",
+      "source_id": "source_82934ab16da58a5b95e5959a",
+      "notes": "Greenhouse search-indexed board, open inaccessible; LA HQ/hybrid founding SWE https://job-boards.greenhouse.io/applytodevelo/jobs/4594416004 ; employer https://develo.com/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Marvin Behavioral Health",
+      "url": "https://jobs.ashbyhq.com/meetmarvin",
+      "source_id": "source_62f891d0b9568107ff3bdc71",
+      "notes": "Ashby; LA/Denver hybrid health software https://jobs.ashbyhq.com/meetmarvin/79ddb7b7-53e1-476a-95d8-f9c5a5ab792b ; public SPA, API access issue remains.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Axle Health",
+      "url": "https://jobs.ashbyhq.com/axle-health",
+      "source_id": "source_74d28ddcb9726f8464f3305b",
+      "notes": "Ashby; official Santa Monica HQ https://www.axlehealth.com/careers?ashby_jid=c6a32410-9010-416d-a094-1c26ecd9e2d4 ; home health scheduling/integrations.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Pivotal Health",
+      "url": "https://jobs.ashbyhq.com/pivotal-health",
+      "source_id": "source_9c6cf5d441ba30d5c0310bc3",
+      "notes": "Ashby; Santa Monica platform engineering https://jobs.ashbyhq.com/pivotal-health/f3f93667-8a3a-45d8-91f1-0dbf1b8e4d0c/ ; API unverified.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Indigo",
+      "url": "https://jobs.ashbyhq.com/indigo",
+      "source_id": "source_12cf599cb37d65d3851fef14",
+      "notes": "Ashby; Pasadena 299 N Euclid, insurance ops startup https://jobs.ashbyhq.com/indigo/aa14e7c9-2ece-43f9-b750-25d916797e85/ ; API unverified.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Prava Therapy",
+      "url": "https://jobs.ashbyhq.com/Prava%20Therapy",
+      "source_id": "source_5e1ba2a6e96f6d3e87288c09",
+      "notes": "Ashby; LA healthcare practice software https://jobs.ashbyhq.com/Prava%20Therapy/ed19be90-d9f3-4c18-8641-4df08b08617a ; not a tech-role recommendation.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Redesign Health",
+      "url": "https://jobs.ashbyhq.com/Redesign%20Health",
+      "source_id": "source_fcc009917920079c1cb55749",
+      "notes": "Ashby, LA Cedars Sinai venture building https://jobs.ashbyhq.com/Redesign%20Health/1827f223-1029-4383-94de-018e572c568b ; no software fit yet.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Arup",
+      "url": "https://jobs.arup.com/",
+      "source_id": "source_750371a186637aa3a64bd149",
+      "notes": "SelectMinds; direct global career board, LA BIM/design tech https://arupjobs.referrals.selectminds.com/jobs/bim-designer-36928 ; scope needs validation.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "AECOM",
+      "url": "https://americas.aecom.jobs/locations/los-angeles-ca/jobs/",
+      "source_id": "source_fe41fb6a0c746460fcbf7243",
+      "notes": "DirectEmployers LA regional official board indexed; open empty. Alternative SmartRecruiters direct detail https://jobs.smartrecruiters.com/AECOM2/744000155551429-senior-project-manager--architecture-engineering ; validate canonical scope.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Southern California Edison",
+      "url": "https://www.edisoncareers.com/job-search-results/",
+      "source_id": "source_d5b8f523f6b23787135be653",
+      "notes": "Official employer, custom/SuccessFactors apply. Rosemead IT developer advisor https://apply.edisoncareers.com/job/Rosemead-IT-Developer-Advisor-CA-91770-3714/1448778800/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "STAAR Surgical",
+      "url": "https://phg.tbe.taleo.net/phg01/ats/careers/v2/searchResults?cws=38&org=STAAR",
+      "source_id": "source_2699c7363b213fcf182c9506",
+      "notes": "TBE rendered 25 global posts, Monrovia equipment tech visible; official https://www.staar.com/join-staar-surgical ; one detail requires degree.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Attalon",
+      "url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?ccId=19000101_000001&cid=61c2c095-9b64-4810-a96b-5d04262db3db&lang=en_US",
+      "source_id": "source_c3109492c088c6e30c967c21",
+      "notes": "ADP linked from https://www.atln.com/careers ; https://www.atln.com/contact-us confirms Monrovia. Board says supported browser needed; not bypassed.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "NOX Metals",
+      "url": "https://jobs.ashbyhq.com/nox-metals",
+      "source_id": "source_46ccaad62283224eab54bb70",
+      "notes": "Ashby; LA/Michigan industrial metal distribution software/automation https://jobs.ashbyhq.com/nox-metals/d7ff8e28-3cf2-4794-a29e-7f73444fddc7/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Antares",
+      "url": "https://jobs.ashbyhq.com/antares",
+      "source_id": "source_554cdbea3428076a716bb1e0",
+      "notes": "Ashby; enterprise manufacturing workflow software https://jobs.ashbyhq.com/Antares/f4d323da-c799-40d6-85b7-92e0802e74e6 ; LA energy tech locality requires per-role validation.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "AnySignal",
+      "url": "https://jobs.ashbyhq.com/anysignal",
+      "source_id": "source_267849840275d237c235b9fc",
+      "notes": "Ashby, LA engineering/comms hardware production https://jobs.ashbyhq.com/anysignal/34fccd64-73ca-424b-9a00-01b272df0a31/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Nodal Networks",
+      "url": "https://jobs.lever.co/nodal-networks",
+      "source_id": "source_d3445992f18fac7f85de4818",
+      "notes": "Lever verified official https://nodal.io/careers ; LA cargo/terminal software https://jobs.lever.co/nodal-networks?location=Los+Angeles%2C+CA ; SWE posting requires experience after degree, not recommended.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Otter",
+      "url": "https://job-boards.greenhouse.io/otter",
+      "source_id": "source_eb0cdb7aa1c84092b47dbc71",
+      "notes": "Greenhouse rendered board; LA restaurant software https://job-boards.greenhouse.io/otter/jobs/8584387002. Avoid correlated company duplicates.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Scopely",
+      "url": "https://careers.scopely.com/us/en",
+      "source_id": "source_05046d5199584e5b124f4984",
+      "notes": "Phenom/custom; Greenhouse parent redirects here, Culver City detail https://job-boards.greenhouse.io/scopely/jobs/5422682008 . Don't count alternate scope twice.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Jam City",
+      "url": "https://jobs.lever.co/jamcity",
+      "source_id": "source_3412f216a18926ffd8d0f87a",
+      "notes": "Lever employer board, Culver City current; local https://jobs.lever.co/jamcity/136adc53-aeb8-4598-8a62-de5dc6b0150a ; no engineering role confirmed.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Riot Games",
+      "url": "https://www.riotgames.com/en/work-with-us/offices/los-angeles",
+      "source_id": "source_02bd67be80c81aefc1a81d27",
+      "notes": "Official custom location-specific careers page, numerous LA listings. Scope and detail validation needed.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Production Resource Group",
+      "url": "https://careers-prg.icims.com/jobs/search",
+      "source_id": "source_1a2063e34674b61549721dd5",
+      "notes": "iCIMS Van Nuys, prior public https://careers-prg.icims.com/jobs/6016/live-events-project-coordinator/job?in_iframe=1 ; board inaccessible, temporary outage, no bypass. Recheck existing iCIMS monitor.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Light Iron",
+      "url": "https://www.lightiron.com/about/careers/",
+      "source_id": "source_4e57e11ef2768022323b80a8",
+      "notes": "Hollywood post-production company; official page lists Python SWE and IT administrator, external LinkedIn application links; full qualifications not available on official page.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Company 3",
+      "url": "https://company3.applytojob.com/apply/",
+      "source_id": "source_8024b86bd3ee04b8a6a5a3ea",
+      "notes": "Hollywood/Santa Monica film post-production; official https://www.company3.com/careers/ iframe confirms JazzHR.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "FotoKem",
+      "url": "https://fotokem.com/careers/",
+      "source_id": "source_c8fb4fb4c7aca726145e093e",
+      "notes": "Burbank film lab, custom page with role detail/apply links but conflicting no-vacancies footer.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Children's Hospital Los Angeles",
+      "url": "https://www.chla.org/careers",
+      "source_id": "source_ed25893f88ba152751955c6d",
+      "notes": "Official careers temporarily unavailable; LA hospital software systems; don't treat as active.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Emanate Health",
+      "url": "https://jobs.emanatehealth.org/search-jobs",
+      "source_id": "source_f4865d0cc820ddc9e3f5dcc6",
+      "notes": "Covina/West Covina; TalentBrew, official https://www.emanatehealth.org/careers/; 12 pages visible, scope unverified.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "PIH Health",
+      "url": "https://jobs.pihhealth.org/us/en/search-results",
+      "source_id": "source_c666b19b599e41733cfa2f9d",
+      "notes": "Phenom Whittier/Downey/LA; contradictory UI placeholder; verify scope.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Adventist Health",
+      "url": "https://ecvz.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?location=Glendale%25252C+CA%25252C+United+States&locationId=300000002565094&locationLevel=city&mode=job-location&radius=25&radiusUnit=MI",
+      "source_id": "source_0ddc9036ff8651197f3e87f7",
+      "notes": "Oracle HCM, exact Glendale radius board, 183 advertised results. Scope validation pending.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Suno",
+      "url": "https://jobs.ashbyhq.com/suno",
+      "source_id": "source_55abe556d716bd0f29498251",
+      "notes": "LA event/music tool software; indexed official job https://about.suno.com/careers/6eea0863-41c3-4bce-b54e-7a1ae1670166. Ashby application not rendered.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Lightspark",
+      "url": "https://jobs.ashbyhq.com/lightspark",
+      "source_id": "source_a637c49e205c9551478072f4",
+      "notes": "LA developer/payment tech, official indexed https://jobs.ashbyhq.com/lightspark/5593eabf-a7a6-44ac-bd49-7c25c51e5a93/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "SKIMS",
+      "url": "https://skims.pinpointhq.com/",
+      "source_id": "source_2a752a7ecd31ff9d49698e86",
+      "notes": "LA retail systems, Pinpoint verified public role https://skims.pinpointhq.com/en/postings/9ae6afe2-c892-4a92-9efd-a7a8d8014887.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Dialogue AI",
+      "url": "https://jobs.ashbyhq.com/dialogueai",
+      "source_id": "source_94821b7cbb5a0d9a47c48091",
+      "notes": "LA onsite AI research software; indexed direct role https://jobs.ashbyhq.com/dialogueai/48219357-056f-4089-981a-0c773b196130/.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    },
+    {
+      "company": "Memorang",
+      "url": "https://memorang.com/careers",
+      "source_id": "source_65b59f613a675d053fa6e143",
+      "notes": "LA remote-first AI education; official direct careers page and public details with Notion Apply; custom adapter.",
+      "discovered_on": "2026-12-28",
+      "status_at_discovery": "pending_discovery"
+    }
+  ]
+}
