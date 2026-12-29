@@ -1,6 +1,6 @@
 {
   "discovered_on": "2026-12-28",
-  "purpose": "32 distinct employer leads plus 3 alternate first-party category sources for already recorded institutions. Source candidates only; not verified active postings.",
+  "purpose": "32 distinct employer leads plus 5 alternate first-party category sources for already recorded institutions. Source candidates only; not verified active postings.",
   "sources": [
     {
       "company": "AB Dynamics / Dynamic Research Inc.",
@@ -279,6 +279,22 @@
       "url": "https://careers.cshs.org/category/information-technology-jobs/252/8196432/1",
       "source_id": "source_d6952684fb8e37320119661b",
       "notes": "Official Cedars IT marketing page links to public TalentBrew category, 21 unique roles across 2 pages; one individual detail matched public job ID and Oracle req, no application requested. Alternative category to already saved employer landing; do not count as new employer or duplicate overlap. Full adapter scan pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "USC (first-party IT careers)",
+      "url": "https://usccareers.usc.edu/search-jobs?ac=11720&orgIds=1728-1209-26912",
+      "source_id": "source_e2c007eaf85a5b55ee39371b",
+      "notes": "Dec28 observed independently accessible USC TalentBrew IT category, 11 results (7 CA/4 VA); two direct detail role IDs REQ20177952 and REQ20182164 verified. Workday application link not requested. Alternative employer scope, not new company; prioritize San Gabriel/LA locations. Scoped adapter not implemented.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Huntington Health (first-party technical/professional board)",
+      "url": "https://www.hhcareers.com/career-search?category=professional-managerial",
+      "source_id": "source_d1055f538fd194502c2dc8f6",
+      "notes": "Dec28 official hospital-owned career page links this technical/professional category; separately public detail URLs exist and advertised Apply opens Workday. No complete scan; investigate independently; do not double-enroll overlapping Workday scope.",
       "status_at_discovery": "pending_discovery",
       "discovered_on": "2026-12-28"
     }
