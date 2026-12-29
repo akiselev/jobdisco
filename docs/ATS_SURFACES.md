@@ -295,5 +295,70 @@ Internet Brands listing returned 41 unique detail URLs in the same
 table template but was not fully scanned. Dayforce (Crafty Apes / Xencor)
 returned public JavaScript shells without job rows in initial HTML;
 PageUp Cal State LA returned 20 distinct listing rows with an explicit
-"More Jobs" link to page 2 and 116 total indicated. Both remain source
+"More Jobs" link to page 2 and 116 remaining indicated. Both remain source
 candidates, not supported snapshots.
+
+### PageUp (public hosted HTML)
+
+Unfiltered desktop board `https://careers.pageuppeople.com/<client>/<site>/<lang>/listing/`
+is scoped by the three path components; filtered searches and mobile/custom
+variants are not presumed equivalent. Follow the explicit same-board
+`#search-results a.more-link` href, page number/size and remaining job count.
+The first page's unique rows plus remaining count must equal every following
+page's cumulative count; duplicate identities, changing counts and caps
+abort without replacing prior jobs. The two responsive copies of listing
+tables are not two postings. Every detail must match its listing title and
+the numeric posting/client identity in its actual public PageUp Apply link;
+never request the form. Explicit expired detail dates abort the snapshot.
+
+2026-12-28 evening observed: Cal State LA 136 unique links across seven
+complete pages (detail sample only, not 136 ingested); Universal Studios
+Hollywood 7 fully ingested by an isolated Scanner. Pepperdine initial
+20+58 remaining; CSU Fullerton 20+151 remaining. For these campus boards,
+the configured job/page caps must cover the whole source (e.g. 200 jobs and
+12 pages), without reducing pacing or automatically widening board scope.
+A UTF-8 BOM in PageUp's robots policy is handled before parsing directives.
+
+### Dayforce (individual public detail, not full board coverage)
+
+The public detail route `https://jobs.dayforcehcm.com/[en-US/]<client>/<board>/jobs/<id>`
+contains Next JSON bootstrap with explicit anonymous session, job posting
+identity, board identity, canonical job URL, status/start/expiry and full
+description. Match the job record and hydrated query data; accept status 1
+only within the published date range, reject unfamiliar states, recognize
+status 4 as closed. Never retain session or other bootstrap keys. Direct
+registered posting URLs represent exactly one source; a confirmed closed
+post is an authoritative empty snapshot only for that individual URL.
+Observed Cosm 6132 open vs Crafty Apes 276 and Xencor 991 closed despite
+all three being HTTP 200 with full descriptions. The public client uses a
+read-only search POST, but anonymous requests to Crafty Apes and Xencor
+returned 403. Official alternative anonymous JobFeeds documentation
+(https://help.dayforce.com/r/documents/Dayforce-Web-Services-Introduction-Guide/RESTful-Get-Job-Feeds)
+points to www.dayforcehcm.com, whose robots policy disallows all paths.
+No alternate listing endpoint requested; leave employer boards unsupported.
+
+### Paycom (manual detail evidence only)
+
+Public Gill/AMADA career page shells link the frontend search API but
+robots explicitly excludes the listing-search paths. The listed allowed
+sitemap returned 404. Known individual URL under
+`/v4/ats/web.php/portal/<32-hex-client-key>/jobs/<numeric-id>` can expose
+JSON-LD with job title, description, employer, requisition and location/pay.
+Gill 561707 and Fulgent 433433 had no validThrough or active status; allowed
+detail API returned 401, so no further access attempted. The guard rejects
+Paycom as an active generic snapshot (including tracked URLs) rather than
+ingesting stale SEO markup; a matching past expiry is explicit negative
+evidence, not permission to infer positive status otherwise.
+
+### Jobvite view-all extension
+
+Some employers publish a marketing `/jobs` page with an actual same-tenant
+`/jobs/viewall` link, then use public HTML cards instead of legacy tables.
+The adapter follows that explicit link only; both templates use stable
+posting IDs and the same detail identity checks. Actual isolated Scanner
+test 2026-12-28 evening: FASHIONPHILE (card template) 28, Internet Brands
+41, Laserfiche 12, Funko 11: **92 total** successfully scanned. COPE Health
+32, IGN 2, Avid Bioservices 34 listing links (not complete detail scans).
+Dayforce isolated single-posting Scanner separately committed one open
+Cosm posting and accepted an explicitly closed Crafty Apes posting as a
+zero result for that single source, not its employer board.

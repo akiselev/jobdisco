@@ -20,6 +20,22 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
     let document = Html::parse_document(html);
     let mut out = PageExtraction::default();
     let base = Url::parse(base_url).ok();
+    if crate::paycom::is_paycom_surface(base_url) {
+        if crate::paycom::is_paycom_detail(base_url) {
+            out.explicitly_closed = crate::paycom::inspect_paycom_detail(base_url,&document,chrono::Utc::now()).is_some_and(|e|e.explicitly_expired);
+        }
+        // Public JSON-LD does not establish that the posting accepts applications.
+        return out;
+    }
+    if let Some(detail) = crate::dayforce_details::detail(base_url, &document) {
+        match detail {
+            crate::dayforce_details::Detail::Open(job) => out.jobs.push(job),
+            crate::dayforce_details::Detail::Closed => out.explicitly_closed = true,
+            crate::dayforce_details::Detail::Unverified => out.needs_browser = true,
+        }
+        return out;
+    }
+    if crate::dayforce_details::is_surface(base_url) { return out; }
     if trinet_explicitly_closed(base_url, &document) {
         out.explicitly_closed = true;
         return out;
@@ -61,7 +77,7 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         }
     }
     // ATS links can also live in script/config blobs rather than anchors.
-    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|breezy\.hr|applytojob\.com|pinpointhq\.com|paylocity\.com|applicantpro\.com|jobvite\.com|bamboohr\.com)[^\s\"'<>\\]*"#).unwrap();
+    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|breezy\.hr|applytojob\.com|pinpointhq\.com|paylocity\.com|applicantpro\.com|jobvite\.com|pageuppeople\.com|bamboohr\.com)[^\s\"'<>\\]*"#).unwrap();
     for m in ats_url.find_iter(html) { candidate_links.insert(html_unescape_url(m.as_str())); }
 
     out.job_links = job_links.into_iter().collect();
@@ -220,6 +236,14 @@ fn jsonld_location(v: Option<&Value>) -> Option<String> {
 /// the caller supplies that context from listing-page link discovery.
 pub fn extract_detail_job(page_url: &str, html: &str) -> Option<JobDraft> {
     let document = Html::parse_document(html);
+    if crate::paycom::is_paycom_surface(page_url) { return None; }
+    if let Some(detail) = crate::dayforce_details::detail(page_url,&document) {
+        return match detail {
+            crate::dayforce_details::Detail::Open(job) => Some(job),
+            _ => None,
+        };
+    }
+    if crate::dayforce_details::is_surface(page_url) { return None; }
     if trinet_explicitly_closed(page_url,&document) { return None; }
     let title = first_text(&document, &["h1", "main h2", "article h1"])
         .or_else(|| meta_content(&document, "meta[property='og:title']"))?

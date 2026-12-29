@@ -118,7 +118,7 @@ or live hiring verification is claimed.
 
 ## Additional local employer boards, December 28 (evening)
 
-`la-employer-ats-expansion-20261228.json` records 25 additional employer
+`la-employer-ats-expansion-20261228.json` records 32 additional employer
 source leads saved to the Jobs source queue, deduplicated against its
 then-current inventory. This includes Jobvite, Dayforce, PageUp, existing
 public ATS families, and independent first-party career pages. The source

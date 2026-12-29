@@ -121,7 +121,7 @@ fn jobvite_parts(u: &Url) -> Option<(&str, Option<&str>)> {
                 .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     };
     match parts {
-        [tenant, "jobs"] if valid(tenant) => Some((tenant, None)),
+        [tenant, "jobs"] | [tenant, "jobs", "viewall"] if valid(tenant) => Some((tenant, None)),
         [tenant, "job", id] if valid(tenant) && valid(id) => Some((tenant, Some(id))),
         _ => None,
     }
@@ -135,9 +135,11 @@ struct JobviteRow {
 fn jobvite_rows(board: &Url, html: &str, limit: usize) -> Result<Vec<JobviteRow>> {
     let (tenant, _) = jobvite_parts(board).context("missing Jobvite board")?;
     let doc = Html::parse_document(html);
+    let has_tables = doc.select(&sel("table.jv-job-list")).next().is_some();
+    let has_cards = doc.select(&sel("div.jv-job-list")).next().is_some();
     ensure!(
-        doc.select(&sel("table.jv-job-list")).next().is_some(),
-        "missing Jobvite listing tables"
+        has_tables ^ has_cards,
+        "missing or ambiguous Jobvite listing template"
     );
     ensure!(
         doc.select(&sel("a[rel='next'], .pagination, .jv-pagination"))
@@ -147,13 +149,24 @@ fn jobvite_rows(board: &Url, html: &str, limit: usize) -> Result<Vec<JobviteRow>
     );
     let mut seen = BTreeSet::new();
     let mut rows = Vec::new();
-    for row in doc.select(&sel("table.jv-job-list tr")) {
+    // The older template has <tr> rows; the view-all layout has cards
+    // with one link encompassing both name and location.
+    let selection = if has_tables {
+        "table.jv-job-list tr"
+    } else {
+        "div.jv-job-list li.row"
+    };
+    for row in doc.select(&sel(selection)) {
         let links = row
-            .select(&sel("td.jv-job-list-name a[href]"))
+            .select(&sel(if has_tables {
+                "td.jv-job-list-name a[href]"
+            } else {
+                "a[href]"
+            }))
             .collect::<Vec<_>>();
         if links.is_empty() {
             ensure!(
-                row.select(&sel("td.jv-job-list-name")).next().is_none(),
+                row.select(&sel(".jv-job-list-name")).next().is_none(),
                 "missing Jobvite job link"
             );
             continue;
@@ -167,10 +180,17 @@ fn jobvite_rows(board: &Url, html: &str, limit: usize) -> Result<Vec<JobviteRow>
         );
         let id = id.unwrap().to_owned();
         ensure!(seen.insert(id), "duplicate Jobvite ID");
-        let title = compact_text(links[0]);
+        let title = if has_tables {
+            compact_text(links[0])
+        } else {
+            row.select(&sel(".jv-job-list-name"))
+                .next()
+                .map(compact_text)
+                .context("missing Jobvite card title")?
+        };
         ensure!(!title.is_empty(), "missing Jobvite title");
         let location = row
-            .select(&sel("td.jv-job-list-location"))
+            .select(&sel(".jv-job-list-location"))
             .next()
             .map(compact_text)
             .filter(|s| !s.is_empty());
@@ -197,6 +217,27 @@ fn jobvite_rows(board: &Url, html: &str, limit: usize) -> Result<Vec<JobviteRow>
         "empty or over-limit Jobvite listing"
     );
     Ok(rows)
+}
+// Some Jobvite tenants use /jobs as a marketing landing page and publish
+// a separate explicit same-tenant View All link. Never guess that URL.
+fn jobvite_view_all(board: &Url, body: &str) -> Result<Option<Url>> {
+    let (tenant, _) = jobvite_parts(board).context("missing Jobvite board")?;
+    let doc = Html::parse_document(body);
+    let expected = format!("/{tenant}/jobs/viewall");
+    let mut links = BTreeSet::new();
+    for link in doc.select(&sel("a[href]")) {
+        if let Ok(u) = board.join(link.value().attr("href").unwrap()) {
+            if u.origin() == board.origin()
+                && u.path() == expected
+                && u.query().is_none()
+                && u.fragment().is_none()
+            {
+                links.insert(u);
+            }
+        }
+    }
+    ensure!(links.len() <= 1, "ambiguous Jobvite view-all link");
+    Ok(links.into_iter().next())
 }
 fn jobvite_detail(board: &Url, row: &JobviteRow, html: &str, company: &str) -> Result<JobDraft> {
     let doc = Html::parse_document(html);
@@ -769,6 +810,12 @@ pub async fn scan(
     let html = get(http, &board, false).await?;
     match surface {
         "jobvite" => {
+            let (board, html) = if let Some(view) = jobvite_view_all(&board, &html)? {
+                let body = get(http, &view, false).await?;
+                (view, body)
+            } else {
+                (board, html)
+            };
             let rows = jobvite_rows(&board, &html, limit)?;
             let company = tenant.company_name.as_deref().unwrap_or(&tenant.tenant_key);
             let mut jobs = Vec::new();
@@ -1087,6 +1134,22 @@ fn jobvite_board_and_detail_identity() {
     let list = r#"<table class="jv-job-list"><tr><td class="jv-job-list-name"><a href="/acme/job/ABC">Engineer</a></td><td class="jv-job-list-location">Pasadena, CA</td></tr></table>"#;
     let rows = jobvite_rows(&board, list, 1).unwrap();
     assert_eq!(rows.len(), 1);
+    let card = r#"<div class="jv-job-list"><ul><li class="row"><a href="/acme/job/ABC"><div class="jv-job-list-name">Engineer</div><div class="jv-job-list-location">Pasadena, CA</div></a></li></ul></div>"#;
+    let cards = jobvite_rows(&board, card, 1).unwrap();
+    assert_eq!(cards[0].title, "Engineer");
+    let view = jobvite_view_all(
+        &board,
+        r#"<a href="/acme/jobs/viewall">View opportunities</a>"#,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(view.path(), "/acme/jobs/viewall");
+    assert!(jobvite_view_all(
+        &board,
+        r#"<a href="/other/jobs/viewall">View opportunities</a>"#
+    )
+    .unwrap()
+    .is_none());
     assert!(jobvite_rows(&board, list, 0).is_err());
     assert!(jobvite_rows(&board, &list.replace("/acme/job/", "/other/job/"), 2).is_err());
     assert!(jobvite_rows(
@@ -1159,6 +1222,16 @@ async fn live_jobvite_boards() {
     let scanner = Scanner::new(db.clone(), http, browser, cfg);
     let mut tasks = Vec::new();
     for (key, url, company) in [
+        (
+            "fashionphile-test",
+            "https://jobs.jobvite.com/fashionphilecareers/jobs",
+            "FASHIONPHILE",
+        ),
+        (
+            "internetbrands-test",
+            "https://jobs.jobvite.com/internetbrands/jobs",
+            "Internet Brands",
+        ),
         (
             "laserfiche-test",
             "https://jobs.jobvite.com/laserfiche/jobs",

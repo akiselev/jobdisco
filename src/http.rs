@@ -394,7 +394,7 @@ fn parse_robots(body: &str) -> RobotsPolicy {
     let mut disallow = Vec::new();
     let mut allow = Vec::new();
     let mut crawl_delay = None;
-    for raw in body.lines() {
+    for raw in body.trim_start_matches('\u{feff}').lines() {
         let line = raw.split('#').next().unwrap_or("").trim();
         let Some((key, value)) = line.split_once(':') else { continue; };
         let key = key.trim().to_ascii_lowercase(); let value = value.trim();
@@ -503,7 +503,7 @@ mod tests {
 
     #[test]
     fn robots_wildcards_and_shared_agent_groups() {
-        let policy = parse_robots("User-agent: *\nUser-agent: other\nDisallow: /private/*\nDisallow: /*?token=*\nAllow: /private/jobs$");
+        let policy = parse_robots("\u{feff}User-agent: *\nUser-agent: other\nDisallow: /private/*\nDisallow: /*?token=*\nAllow: /private/jobs$");
         assert!(!robots_allows(&Url::parse("https://example.com/private/posting").unwrap(), &policy));
         assert!(!robots_allows(&Url::parse("https://example.com/jobs?token=x").unwrap(), &policy));
         assert!(!robots_allows(&Url::parse("https://example.com/private/jobs/other").unwrap(), &policy));

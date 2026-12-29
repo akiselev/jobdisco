@@ -15,19 +15,19 @@
     "company": "Internet Brands",
     "url": "https://jobs.jobvite.com/internetbrands/jobs",
     "discovered_at": "2026-12-28",
-    "notes": "Discovered 2026-12-28. El Segundo; software and AI in professional-service and consumer businesses. Public Jobvite listing HTTP 200; 41 unique listing URLs, full scan pending. Public employer source candidate only; no confirmed active job or applicant fit."
+    "notes": "Discovered 2026-12-28. El Segundo; software and AI in professional-service and consumer businesses. Public Jobvite listing HTTP 200; 41 unique listing URLs, full scan pending. Public employer source candidate only; no confirmed active job or applicant fit. Isolated Scanner subsequently confirmed all 41."
   },
   {
     "company": "Cal State LA",
     "url": "https://careers.pageuppeople.com/873/la/en-us/listing/",
     "discovered_at": "2026-12-28",
-    "notes": "Discovered 2026-12-28. Los Angeles university; campus IT, research, technical and operations openings. Public PageUp first listing HTTP 200; pagination requires validation. Public employer source candidate only; no confirmed active job or applicant fit."
+    "notes": "Discovered 2026-12-28. Los Angeles university; campus IT, research, technical and operations openings. Public PageUp first listing HTTP 200; pagination requires validation. Public employer source candidate only; no confirmed active job or applicant fit. Seven PageUp pages contained 136 unique listing links; full detail scan pending."
   },
   {
     "company": "Crafty Apes",
     "url": "https://jobs.dayforcehcm.com/craftyapes/CANDIDATEPORTAL",
     "discovered_at": "2026-12-28",
-    "notes": "Discovered 2026-12-28. Pasadena VFX and production. Employer-branded Dayforce board HTTP 200; no guarded full scan yet. Public employer source candidate only; no confirmed active job or applicant fit."
+    "notes": "Discovered 2026-12-28. Pasadena VFX and production. Employer-branded Dayforce board HTTP 200; no guarded full scan yet. Public employer source candidate only; no confirmed active job or applicant fit. Dayforce listing POST returned 403; direct posting 276 explicitly closed."
   },
   {
     "company": "ASRC Federal",
@@ -135,7 +135,7 @@
     "company": "The Gill Corporation",
     "url": "https://www.paycomonline.net/v4/ats/web.php/portal/82686518153C86C72E6A4B4ECE2A11CF/career-page",
     "discovered_at": "2026-12-28",
-    "notes": "Discovered 2026-12-28. El Monte composite manufacturing HQ; employer careers page https://www.thegillcorp.com/careers/ explicitly links this California Paycom portal; public JavaScript shell. Source candidate only, no confirmed vacancy or eligibility."
+    "notes": "Discovered 2026-12-28. El Monte composite manufacturing HQ; employer careers page https://www.thegillcorp.com/careers/ explicitly links this California Paycom portal; public JavaScript shell. Source candidate only, no confirmed vacancy or eligibility. Paycom listing search excluded by robots; metadata only, not active status."
   },
   {
     "company": "OEwaves",
@@ -148,5 +148,47 @@
     "url": "https://shmachine.com/careers/",
     "discovered_at": "2026-12-28",
     "notes": "Discovered 2026-12-28. Burbank and South El Monte precision machining; official open positions page, further ATS/detail resolution needed. Source candidate only, no confirmed vacancy or eligibility."
+  },
+  {
+    "company": "Universal Studios Hollywood",
+    "url": "https://careers.pageuppeople.com/852/pr/en-us/listing/",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Universal City / Hollywood production and theme park. PageUp public board: 7 postings all passed isolated scanner, pending production deployment. Not assessed for fit."
+  },
+  {
+    "company": "Pepperdine University",
+    "url": "https://careers.pageuppeople.com/676/cw/en/listing/",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Malibu, wider commute; campus AV/IT, academic and operations roles. Public HTML board 20 displayed +58 remaining; full guarded scan not yet completed."
+  },
+  {
+    "company": "FASHIONPHILE",
+    "url": "https://jobs.jobvite.com/fashionphilecareers/jobs/viewall",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Los Angeles retail technology / luxury recommerce; Jobvite public marketing landing links explicit view-all list, 28 visible posting links. Not a vacancy recommendation. Isolated Scanner subsequently confirmed all 28."
+  },
+  {
+    "company": "COPE Health Solutions",
+    "url": "https://jobs.jobvite.com/copehealthcareconsulting/jobs",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Downtown LA health operations and AI analytics, public Jobvite board 32 unique detail links; full scan pending."
+  },
+  {
+    "company": "IGN Entertainment",
+    "url": "https://jobs.jobvite.com/ign/jobs",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Los Angeles media and gaming; public Jobvite board 2 distinct detail links; full scan pending."
+  },
+  {
+    "company": "Avid Bioservices",
+    "url": "https://jobs.jobvite.com/avidbio/jobs",
+    "discovered_at": "2026-12-28",
+    "notes": "Discovered Dec 28, 2026. Tustin/Orange County, wider commute; biotech CDMO manufacturing and laboratory operational technology. Public Jobvite board 34 unique detail links; full scan pending."
+  },
+  {
+    "company": "California State University Fullerton (unfiltered board)",
+    "url": "https://careers.pageuppeople.com/873/je/en-us/listing/",
+    "discovered_at": "2026-12-28",
+    "notes": "Canonical unfiltered campus PageUp board (not the earlier technical filtered search). Initial HTML showed 20 visible and 151 remaining, 171 total implied. Full guarded scan not yet run; campus scope must be retained."
   }
 ]

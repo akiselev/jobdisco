@@ -50,6 +50,18 @@ impl Scanner {
     }
 
     async fn scan_tenant_inner(&self, tenant: &Tenant) -> Result<(Vec<JobDraft>,usize,String)> {
+        if let Some(jobs) = crate::dayforce_details::scan_known_detail(&tenant.careers_url,&self.http).await? {
+            return Ok((jobs,0,"public-detail".into()));
+        }
+        if crate::dayforce_details::is_surface(&tenant.careers_url) {
+            bail!("Dayforce listing search denied; only independently discovered public posting details are supported");
+        }
+        if let Some(key) = crate::paycom::paycom_board_key(&tenant.careers_url) {
+            bail!("Paycom board {key}: public listing endpoint excluded by robots; manual prospect verification only");
+        }
+        if crate::paycom::is_paycom_surface(&tenant.careers_url) {
+            bail!("Paycom listing/detail is not an authoritative active snapshot; manual prospect verification only");
+        }
         if let Some(jobs) = list_vendor_jobs(tenant, &self.http).await? {
             return Ok((jobs,0,"vendor-api".into()));
         }
@@ -59,6 +71,9 @@ impl Scanner {
             return Ok((jobs,0,"public-html".into()));
         }
         if let Some(jobs) = crate::board_recipes::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {
+            return Ok((jobs,0,"public-html".into()));
+        }
+        if let Some(jobs) = crate::pageup::scan(tenant,&self.http,self.cfg.max_generic_jobs,self.cfg.max_generic_pages).await? {
             return Ok((jobs,0,"public-html".into()));
         }
         if let Some(jobs) = crate::platform_boards::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {

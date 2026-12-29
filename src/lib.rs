@@ -15,3 +15,6 @@ mod local_boards;
 mod public_boards;
 mod board_recipes;
 mod platform_boards;
+mod pageup;
+mod dayforce_details;
+mod paycom;
