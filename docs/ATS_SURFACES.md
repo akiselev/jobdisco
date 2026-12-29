@@ -362,3 +362,25 @@ test 2026-12-28 evening: FASHIONPHILE (card template) 28, Internet Brands
 Dayforce isolated single-posting Scanner separately committed one open
 Cosm posting and accepted an explicitly closed Crafty Apes posting as a
 zero result for that single source, not its employer board.
+
+### ACCO Engineered Systems Pasadena employer page (pilot)
+
+ACCO synchronizes its Oracle recruiting board to an independent public
+first-party HTML directory. The explicit Pasadena filter at
+https://www.accoes.com/jobs/?jbl=Pasadena%2C+CA is the only supported scope:
+the selected hidden filter, exact total, per-row links and locations, and
+advertised contiguous same-scope pagination must agree. Detail pages verify
+the job title and canonical URL, category/date, Pasadena location, substantive
+visible description and matching numeric Oracle Job Identification with an
+actual Apply Now link to the ACCO Oracle tenant. Do not fetch application
+forms. General Oracle Recruiting Cloud is not supported by this local adapter.
+
+Observed Dec 28: 55 unique links (50+5) across two pages; direct DevOps /
+Automation Engineer detail 7154 matches. The guarded live Scanner initially
+rejected Legal Secretary because the list category LEGAL and detail Legal
+differed only in case; case-insensitive category comparison is now tested.
+A complete live test is pending and respects ACCO robots Crawl-delay: 10s
+(roughly ten minutes); no production scan result yet. Run
+`cargo test --locked live_acco_pasadena -- --ignored --nocapture` in isolation
+only when appropriate. Do not register overlapping full Oracle and this
+Pasadena search as interchangeable boards.

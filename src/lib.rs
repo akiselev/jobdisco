@@ -18,3 +18,4 @@ mod platform_boards;
 mod pageup;
 mod dayforce_details;
 mod paycom;
+mod acco;
