@@ -21,3 +21,4 @@ mod paycom;
 mod neogov;
 mod talentbrew;
 mod jobaps;
+mod edjoin;
