@@ -1,0 +1,406 @@
+{
+  "discovered_on": "2026-12-28",
+  "purpose": "Employer-led discovery; candidates are not verified active postings. One ACCO alternative scope (existing employer), 49 new employer records.",
+  "sources": [
+    {
+      "company": "AcuraStem",
+      "url": "https://careers.smartrecruiters.com/AcuraStem",
+      "source_id": "source_95f371819790a7e4b32ed93c",
+      "notes": "Pasadena HQ as shown on https://acurastem.com/about-us; public branded SmartRecruiters board lists Los Angeles; biotech; no access or listing scan claimed. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Advanced Systems Group",
+      "url": "https://www.asgllc.com/careers/",
+      "source_id": "source_45a0c65ed6c23282457de878",
+      "notes": "Los Angeles/Santa Monica/Culver City; film and broadcast systems integration, production technology, data operations; custom first-party jobs page. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ARRI",
+      "url": "https://www.arri.com/en/company/careers",
+      "source_id": "source_938cca0ec97b81de5f73bf8a",
+      "notes": "Burbank; motion-picture camera and imaging technology; employer facility with imaging lab and rental explicitly confirmed https://www.arri.com/en/company/the-arri-philosophy/arri-global-locations/los-angeles. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Banc of California",
+      "url": "https://recruiting.ultipro.com/PAC1009/JobBoard/37e95049-80e2-145c-b48c-f826b780e4d6/",
+      "source_id": "source_f20d357a04f6338e2cb7c677",
+      "notes": "Pasadena Los Robles office https://bancofcal.com/location/pasadena/; technology-forward banking; UKG branded job evidence https://recruiting.ultipro.com/PAC1009/JobBoard/37e95049-80e2-145c-b48c-f826b780e4d6/OpportunityDetail?opportunityId=75b00706-2129-424f-8326-bb0ff316251b; board root derived from official branded posting, confirm during discovery. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Cedars-Sinai",
+      "url": "https://careers.cshs.org/en/choose-your-area-of-interest-information-technology",
+      "source_id": "source_27343c32844af2ca6e4fb442",
+      "notes": "Discovered 2026-12-28 from public employer sources. Los Angeles hospital research, IT and biomedical technology official category page. ATS employer frontend; source discovery; not confirmed full list.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Chapman/Leonard Studio Equipment",
+      "url": "https://www.chapman-leonard.com/careers/",
+      "source_id": "source_75d515857e28c1b073c23f48",
+      "notes": "North Hollywood; film dollies/cranes/studio engineering and rental; employer careers page includes North Hollywood and open positions link; custom site. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ChromoLogic",
+      "url": "https://chromologic.breezy.hr/",
+      "source_id": "source_6ed8641fe0ddc8002392e34e",
+      "notes": "Monrovia; research engineering, biosensors and supply-chain technology; Breezy public listing with Monrovia posts as locality evidence; incubator graduate https://pasadenabiosci.org/companies/pbc-graduates/. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "City of Alhambra",
+      "url": "https://www.governmentjobs.com/careers/cityofalhambra?page=1",
+      "source_id": "source_e5e3b769f042525ee984f9e6",
+      "notes": "Discovered 2026-12-28 from public employer sources. SGV municipal employer careers https://www.alhambraca.gov/517/Recruitment-and-Selection; official board index, scan pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "City of Arcadia",
+      "url": "https://www.governmentjobs.com/careers/arcadiaca",
+      "source_id": "source_8ed25770c1f791bb2810898f",
+      "notes": "Discovered 2026-12-28 from public employer sources. SGV municipal infrastructure and technology; employer posting https://www.governmentjobs.com/careers/arcadiaca/jobs/5573800/city-engineer-deputy-public-works-services-director confirms board.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "City of Glendale",
+      "url": "https://www.governmentjobs.com/careers/glendaleca",
+      "source_id": "source_0a1c0f22833c859644aeb315",
+      "notes": "Discovered 2026-12-28 from public employer sources. Glendale municipal IT and engineering; employer bulletin https://www.governmentjobs.com/careers/glendaleca/jobs/newprint/5580200 confirms tenant, no current role fit claim.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "City of Pasadena",
+      "url": "https://www.governmentjobs.com/careers/pasadena?page=1",
+      "source_id": "source_2d361db87a0e95b34213b074",
+      "notes": "Discovered 2026-12-28 from public employer sources. Local municipal IT, infrastructure and technology. Official employer careers https://www.cityofpasadena.net/human-resources/careers/; NEOGOV board indexed, scan pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "City of South Pasadena",
+      "url": "https://www.governmentjobs.com/careers/spasadenaca",
+      "source_id": "source_bd079d6be794e95f0b04d9b4",
+      "notes": "Discovered 2026-12-28 from public employer sources. Local municipal operations and IT. Employer-issued board bulletin https://www.governmentjobs.com/careers/spasadenaca/jobs/newprint/5512411, board scope candidate only.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Deluxe",
+      "url": "https://bydeluxe.wd5.myworkdayjobs.com/Deluxe_External",
+      "source_id": "source_6ad62ccf71a74bf537e69466",
+      "notes": "Burbank; media mastering and postproduction systems; Workday employer listing root accessible as JS shell; locality evidence https://bydeluxe.wd5.myworkdayjobs.com/Deluxe_External/job/US-CA-Burbank/Mastering-Technician_R0016574. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "DFI Rentals",
+      "url": "https://www.dfirentals.com/careers",
+      "source_id": "source_6bf9a78009598258823a9424",
+      "notes": "Downtown Los Angeles; small cinema equipment rental company; own employment page has location and advertised opening list; custom web page. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Digital Film Technology (DFT)",
+      "url": "https://dft-film.com/career/open-positions/",
+      "source_id": "source_fec8c73dd692698e1661b312",
+      "notes": "Burbank; film scanning/digitization and image systems; official jobs page has Burbank section; custom listing HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "East West Bank",
+      "url": "https://www.eastwestbank.com/en/careers",
+      "source_id": "source_8ada1176d10f6faf5c800f43",
+      "notes": "Pasadena; bank HQ/data/AI and internal systems; public employer careers page; iCIMS local posting evidence https://careers-eastwestbank.icims.com/jobs/13521/ai-engineer/job?in_iframe=1; vendor outage currently applies, monitor first party. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Engine Room Hollywood",
+      "url": "https://www.engineroomhollywood.com/careers/",
+      "source_id": "source_a577dbadf46affc116b800cc",
+      "notes": "Hollywood/LA; VFX production and post-production; official careers page has 4212 Santa Monica Blvd address; appears general application page; no structured vacancies asserted. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Exponent",
+      "url": "https://www.exponent.com/careers",
+      "source_id": "source_dff067118af47112dae044b2",
+      "notes": "Pasadena; engineering/scientific consulting; office confirmed https://www.exponent.com/offices/pasadena; employer says its job postings are temporarily unavailable https://www.exponent.com/job-postings-are-temporarily-unavailable; retain source, no vacancy assertion. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "IMEG",
+      "url": "https://imegcorp.com/careers/",
+      "source_id": "source_210019726884193f56a4f787",
+      "notes": "Pasadena; engineering consultancy; Workday-backed listings evidence https://imeg.wd1.myworkdayjobs.com/en-US/Imeg_Careers/job/Structural-Engineering-Intern---Pasadena--CA_R-16756; monitor company-owned career page. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "InnoSense",
+      "url": "https://innosensecorp.com/careers",
+      "source_id": "source_2a40d5b5d3c9100cb4bd7ccb",
+      "notes": "Torrance; sensor/instrument R&D, product development; local city confirmed on own employment site https://innosensecorp.com/contact; custom inline HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Intellisense",
+      "url": "https://www.intellisenseinc.com/careers/",
+      "source_id": "source_97343657e354d94e0c2ee134",
+      "notes": "Torrance; engineering and sensing R&D; official careers page includes Torrance address; employer-owned board. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "LA Community College District",
+      "url": "https://www.jobapscloud.com/laccd/jobboard.asp",
+      "source_id": "source_3b9cb318f48b485622cd6c50",
+      "notes": "Discovered 2026-12-28 from public employer sources. Official classified staff board, district office + campuses; employer https://www.laccd.edu/offices/employment and board shows public vacancies. New JobAps family.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "LA Department of Water and Power / City Personnel",
+      "url": "https://www.ladwp.com/who-we-are/careers",
+      "source_id": "source_1a2efd1f1822d2034eee84a0",
+      "notes": "Discovered 2026-12-28 from public employer sources. LA municipal utility direct employer page links city hiring. Distinguish open civil service jobs from general classifications; investigate first-party listing.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "LA Metro",
+      "url": "https://www.governmentjobs.com/careers/lametro",
+      "source_id": "source_af7f6490680d2c09d0e5ecf0",
+      "notes": "Discovered 2026-12-28 from public employer sources. County transit authority; public board identity from https://www.governmentjobs.com/careers/lametro/jobs/newprint/5012493, tech/asset management and systems. No role fit claim.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Los Angeles County",
+      "url": "https://www.governmentjobs.com/careers/LAcounty",
+      "source_id": "source_0e376c91d925ce4333a5acc9",
+      "notes": "Discovered 2026-12-28 from public employer sources. County's own external career board; broad IT/health/public works. Public postings only, exclude internal/promotional and expired postings.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Los Angeles County Sanitation Districts",
+      "url": "https://www.governmentjobs.com/careers/LACSD",
+      "source_id": "source_e1cffef97a5511cedf52a81a",
+      "notes": "Discovered 2026-12-28 from public employer sources. Water, pollution control and operations engineering; official board verified in index. No scan yet.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Luminit",
+      "url": "https://luminitco.com/about-us/careers/",
+      "source_id": "source_96e14b168dcee193e767c423",
+      "notes": "Torrance; holographic optics, displays and photonics; employer page confirms all displayed roles onsite Torrance; custom inline board. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Marples Gears",
+      "url": "https://www.marplesgears.com/resources/employment/",
+      "source_id": "source_1fee055368dec4ec0e92d4f7",
+      "notes": "San Gabriel; precision gear manufacturing and CNC; official local job page, custom inline HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Metropolitan Water District of Southern California",
+      "url": "https://www.mwdh2o.com/careers",
+      "source_id": "source_b6d32bb43c8df456c751ecce",
+      "notes": "Discovered 2026-12-28 from public employer sources. LA-area regional utility; official careers page. Investigate linked external board; source candidate only.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "My Machine",
+      "url": "https://www.mymachineinc.com/careers",
+      "source_id": "source_e5b529658ae387eb29ca9dce",
+      "notes": "Baldwin Park; precision CNC production; employer jobs page has address and opening links; custom HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Natural History Museums of Los Angeles County",
+      "url": "https://nhm.org/careers-our-museums",
+      "source_id": "source_049f666760084268361e7fdc",
+      "notes": "Discovered 2026-12-28 from public employer sources. LA museums, technical collections/digitization/AV/IT and museum installations; official career landing page, investigate linked board. No vacancy or fit implied.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "NELSON Worldwide",
+      "url": "https://recruiting.ultipro.com/NEL1004/JobBoard/93f88d2e-48c3-8a67-e70e-f096e2992db4/?o=postedDateDesc&q=",
+      "source_id": "source_33c0589575ac600695b217e7",
+      "notes": "Downtown LA; architecture and engineering design; UKG official career link https://nelsonworldwide.com/careers/; LA office https://nelsonworldwide.com/nelson-worldwide-relocates-la-office-to-downtown-los-angeles/. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "NODO Film Systems",
+      "url": "https://nodo.film/careers",
+      "source_id": "source_b1b36d6702cbe9de391e5040",
+      "notes": "DTLA; small filmmaker equipment and motion-control manufacturer, embedded software/electronics; first-party page confirms Downtown LA assembly and engineering office. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Opto-Atomics",
+      "url": "https://opto-atomics.com/job-openings",
+      "source_id": "source_9ed46ef04e3d54f8f2626701",
+      "notes": "Torrance; quantum optics, sensing and metrology; employer career page and locale https://opto-atomics.com/contact-us; custom board, vacancy status unverified. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Panavision",
+      "url": "https://www.panavision.com/resources/careers/careers-directory?jobtype=_full-time_part-time",
+      "source_id": "source_7a5be634ec146ed88ec82900",
+      "notes": "Woodland Hills; cinema camera and lens design/service; official local role evidence https://www.panavision.com/resources/careers/careers-directory/careers-detail/logistics-clerk-panavision-woodland-hills-2026-10-29; first-party filtered listing. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Parsons",
+      "url": "https://jobs.parsons.com/career-search",
+      "source_id": "source_0b49b4749c0b9043526c1d59",
+      "notes": "Pasadena, Glendale, Los Angeles, El Segundo; engineering infrastructure; first-party career listing with local filters; monitor civilian infrastructure/data roles. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Pasadena City College",
+      "url": "https://www.schooljobs.com/careers/pasadenaedu/",
+      "source_id": "source_5ab7e6f57b8599535d7b9459",
+      "notes": "Discovered 2026-12-28 from public employer sources. Pasadena public college; official employer https://www.pasadena.edu/hr/employment-opportunities/ and branded board. Target classified staff IT/AV/operations; faculty eligibility separate.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Photon Systems",
+      "url": "https://photonsystems.com/employment/",
+      "source_id": "source_9c86727fb3600e2fa1555d16",
+      "notes": "Covina; optical instrumentation and spectroscopy; employer employment page explicitly lists Covina systems/software engineering; first-party inline HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Precision Aviation Group / Velocity Aerospace",
+      "url": "https://recruiting.ultipro.com/PRE1031PAGI/JobBoard/2ba3bcd8-2420-448c-9509-ad4fe88a6fcf/?o=postedDateDesc&q=&w=&wc=&we=&wpst=",
+      "source_id": "source_f65f59b9e05cd9e0e10fed4f",
+      "notes": "Burbank; commercial aviation component servicing and test automation; UKG official careers link https://www.precisionaviationgroup.com/about/careers/; public posting locality https://recruiting.ultipro.com/PRE1031PAGI/JobBoard/2ba3bcd8-2420-448c-9509-ad4fe88a6fcf/OpportunityDetail?opportunityId=722f80d1-3afb-4e76-b57b-9c6be789ff64. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "RBC Bearings",
+      "url": "https://recruiting.ultipro.com/ROL1001RBCAI/JobBoard/323503a8-be53-4e45-a425-31ab5d011434/?o=postedDateDesc&q=",
+      "source_id": "source_4e2fa4b4ff5a662230357c86",
+      "notes": "Baldwin Park; precision bearings, CAD/CAM, metrology, manufacturing; UKG link from https://www.rbcbearings.com/Career-Opportunities; local employer posting https://recruiting.ultipro.com/ROL1001RBCAI/JobBoard/323503a8-be53-4e45-a425-31ab5d011434/OpportunityDetail?opportunityId=2a68fe92-33ff-4877-9f7a-16a0a7e6a817. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "RJ Enterprises",
+      "url": "https://www.rjenterprise.net/careers",
+      "source_id": "source_22bd8ef18bf89a3531204baf",
+      "notes": "Gardena; precision CNC and inspection; original employer jobs page shows Gardena facility and vacancy section; custom HTML. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Simpson Gumpertz & Heger",
+      "url": "https://sgh.betterteam.com/",
+      "source_id": "source_9d1c1429e6d66376b3e9ba57",
+      "notes": "Los Angeles; structural/mechanical engineering consultancy; public Betterteam board has employer title and LA listing entries; official careers https://www.sgh.com/careers/. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Sony Pictures Entertainment",
+      "url": "https://spe.wd1.myworkdayjobs.com/en-US/SonyPicturesEntertainment",
+      "source_id": "source_3ec254d7b511e8b65d6f6c0a",
+      "notes": "Discovered 2026-12-28 from public employer sources. Culver City, software and studio technology. Employer's public posting identifies board: https://spe.wd1.myworkdayjobs.com/en-US/SonyPicturesEntertainment/job/Culver-City-California/Full-Stack-Engineer--YouTube---Social-_JR115397. Workday adapter research pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Sophia Space",
+      "url": "https://ats.rippling.com/es-419/sophia-space-inc/jobs",
+      "source_id": "source_ad1914e988f838072b4d2d4c",
+      "notes": "Pasadena; on-orbit computing and labs; Rippling employer-branded board, source https://ats.rippling.com/sophia-space-inc/jobs/736a09aa-5720-4499-99d8-a3afb48258a5; prefer canonical unlocalized URL after inspection. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Sphere Entertainment",
+      "url": "https://www.sphereentertainmentco.com/jobs/",
+      "source_id": "source_0e940f1220f41cc5abc7ec95",
+      "notes": "Burbank; immersive media, production technology; official jobs board exposes Burbank filter and actual local listing rows; Greenhouse IDs in URLs suggest embedded/custom presentation. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Tetra Tech",
+      "url": "https://tetratech.referrals.selectminds.com/latest-jobs",
+      "source_id": "source_f9ffd4f48398748ef69154bc",
+      "notes": "Pasadena; engineering consulting, process controls and automation; public Oracle/Taleo Social Sourcing career portal itself shows Pasadena; topology not verified. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "UnlimitedIRL",
+      "url": "https://unlimitedirl.com/careers",
+      "source_id": "source_6b28d24d775fcfa1def9bbeb",
+      "notes": "DTLA; live broadcast tech; branded careers page displays Los Angeles, CA 90015 roles; custom listing. Discovered 2026-12-28 via official public employer evidence; source candidate only, not verified active jobs or fit.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "USC",
+      "url": "https://usc.wd5.myworkdayjobs.com/ExternalUSCCareers",
+      "source_id": "source_00b686243ee073189c041e46",
+      "notes": "Discovered 2026-12-28 from public employer sources. Los Angeles/Glendale USC and Keck health. Ordinary Chromium board rendered 680 total/20 first-page cards Dec 28; next-page browser Fetch returned 429; stop and keep as candidate, not complete scan.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Warner Bros Discovery",
+      "url": "https://warnerbros.wd5.myworkdayjobs.com/en-US/global",
+      "source_id": "source_f3b6538be8c41429ecb80a59",
+      "notes": "Discovered 2026-12-28 from public employer sources. Burbank/LA media engineering. Employer public posting: https://warnerbros.wd5.myworkdayjobs.com/global/job/CA-Burbank-Bldg-700-Second-Century-Tower-1/Project-Manager_R000109403. Board identity only; full scan pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ACCO Engineered Systems (Pasadena jobs)",
+      "url": "https://www.accoes.com/jobs/?jbl=Pasadena%2C+CA",
+      "source_id": "source_f5fb109ea9644fd3f3cb37bc",
+      "notes": "First-party Pasadena-filtered public HTML board, independently observed 55 total / 50+5 rows, Oracle stable requisition mapping in public details, exact job application links. Employer robots Crawl-delay 10 seconds; not full detail scan. Alternative to existing Oracle JS board, distinct local scope; don't enroll both as overlapping sources. Adapter pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    }
+  ]
+}
