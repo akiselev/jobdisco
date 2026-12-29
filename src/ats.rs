@@ -55,6 +55,9 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
     if let Some((key, board)) = crate::neogov::detect(&url) {
         return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":"neogov"})));
     }
+    if let Some((key, board)) = crate::jobaps::detect(&url) {
+        return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":"jobaps"})));
+    }
     if let Some((key, board)) = crate::talentbrew::detect(&url) {
         return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":"talentbrew"})));
     }

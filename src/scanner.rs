@@ -76,6 +76,9 @@ impl Scanner {
         if let Some(jobs) = crate::neogov::scan(tenant,&self.http,self.cfg.max_generic_jobs,self.cfg.max_generic_pages).await? {
             return Ok((jobs,0,"public-html".into()));
         }
+        if let Some(jobs) = crate::jobaps::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {
+            return Ok((jobs,0,"public-html".into()));
+        }
         if let Some(jobs) = crate::talentbrew::scan(tenant,&self.http,self.cfg.max_generic_jobs,self.cfg.max_generic_pages).await? {
             return Ok((jobs,0,"public-html".into()));
         }

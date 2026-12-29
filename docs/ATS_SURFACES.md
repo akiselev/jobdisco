@@ -443,3 +443,54 @@ the complete scan passed. Counts are observed category sizes, not a
 claim about eligibility or all employer vacancies. Reproduce with
 `cargo test --locked --lib live_talentbrew_sony -- --ignored --nocapture`
 and `cargo test --locked --lib live_talentbrew_cedars -- --ignored --nocapture`.
+
+### JobAps (LACCD external recruitment)
+
+The [Los Angeles Community College District board](https://www.jobapscloud.com/laccd/jobboard.asp)
+is server-rendered. The public `Jobs Open To All` quick link advertises the
+number of external recruitments (5 at December 28 sampling); the separate
+promotional-only list is not an external vacancy source. Scope this pilot
+to the LACCD board URL and exact external table: require advertised count,
+same-tenant bulletin links with a three-part numeric recruitment ID,
+matching title and hidden public row properties, and an explicit application
+available indicator. Unknown empty/partial boards do not replace snapshots.
+
+Each bulletin must match recruitment/title, salary, location and deadline,
+be explicitly Open Only, Open & Promotional (Dual), or Open and Promotional, and have its
+actual Apply Online button/terms URL with the same recruitment ID. The
+advertised application URL is recorded but never fetched or invoked.
+Continuous applications and exact dated Pacific deadlines are distinguished;
+future or expired openings and unknown/ambiguous status fail the scan.
+Only the visible bulletin body is normalized. Reject the explicit active-employees-only notice observed on an older LACCD bulletin. A missing declared campus
+is kept unknown rather than inventing a vacancy location. The public
+robots policy returned ordinary HTTP404. No promotional, sign-in,
+questionnaire, or application request is performed.
+
+### Phenom (research only, December 28/29)
+
+The public WBD California/Los Angeles category and JPL search pages returned
+HTML shells with no ordinary role links. Their literal
+`phApp.ddo.eagerLoadRefineSearch` object contains anonymous listing results:
+WBD 9 hits / 9 total, explicit California state selection (a Remote Utah
+primary location can also list Remote California); JPL 10 hits / 162 total.
+The rows contain IDs, titles, locations and external Workday apply URLs,
+but no advertised public detail URL. Public employer detail routes were
+independently identified in search: WBD `/global/en/job/R000107473` and
+JPL `/job/R6435` returned HTTP200 with matching canonical slug URLs and
+full JobPosting structured data. However both initial documents also expose
+a `data-ph-at-id="job-completion-info"` element saying the job has been
+filled, and WBD simultaneously has `postingStatus=OPEN` in its embedded
+job object. The initial HTML may be an unhydrated conditional template;
+an apparent positive JSON record or this message alone does not establish
+current status. No positive complete adapter is enabled. Both hosts'
+robots policies prohibit application/auth paths; do not fetch those.
+An ordinary rendered public UI and complete agency pagination proof are
+the next checks, not a Workday API workaround. Never retain bootstrap
+session/CSRF metadata.
+
+JobAps live production Scanner verification: all 5 advertised LACCD
+external openings were committed to a disposable database, with 2 seconds
+minimum same-host pacing. The observed page duplicates the
+`BeginJobListing` ID on an empty anchor div and real table; only the
+actual JobListing table is parsed. Reproduce with
+`cargo test --locked --lib live_jobaps_laccd -- --ignored --nocapture`.
