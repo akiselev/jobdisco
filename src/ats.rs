@@ -52,6 +52,9 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
     if let Some((surface, board)) = crate::board_recipes::hosted_board(&url) {
         return Some(make(AtsKind::Generic, host.clone(), board, serde_json::json!({"surface":surface})));
     }
+    if let Some((key, board)) = crate::neogov::detect(&url) {
+        return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":"neogov"})));
+    }
     if let Some((key, board)) = crate::pageup::detect(&url) {
         return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":"pageup"})));
     }

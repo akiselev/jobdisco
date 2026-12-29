@@ -37,6 +37,7 @@ const FAMILIES: &[Family] = &[
     Family{name:"pageup",pattern:"careers.pageuppeople.com",kind:Match::Host},
     Family{name:"jobvite",pattern:"jobs.jobvite.com",kind:Match::Host},
     Family{name:"bamboohr",pattern:"bamboohr.com",kind:Match::Domain},
+    Family{name:"neogov",pattern:"www.governmentjobs.com",kind:Match::Host},
 ];
 
 pub async fn scan(db: &Db, selector: &str, limit_per_family: usize, bulk: bool, user_agent: &str, only: &[String]) -> Result<CommonCrawlReport> {

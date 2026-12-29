@@ -362,3 +362,39 @@ test 2026-12-28 evening: FASHIONPHILE (card template) 28, Internet Brands
 Dayforce isolated single-posting Scanner separately committed one open
 Cosm posting and accepted an explicitly closed Crafty Apes posting as a
 zero result for that single source, not its employer board.
+
+### NEOGOV / GovernmentJobs (public agency careers)
+
+The external, unfiltered board is `https://www.governmentjobs.com/careers/<agency>`
+(not a promotional or transfer listing). Its public HTML identifies the agency,
+the AgencyPages frontend and default sort; the frontend explicitly uses
+`GET /careers/home/index?agency=<agency>&page=N&sort=<field>&isDescendingSort=<bool>`
+to retrieve listing HTML. This is an observed public UI endpoint, not an
+employer integration API. Follow the agency's declared sort: Pasadena's
+unparameterized pages repeated six records across two pages despite reporting
+19 total, while its default PositionTitle ascending order gave 19 unique
+records across two pages. Require a stable advertised total, exact 10-row
+page sizes (except final page), matching agency/page/sort marker, next-page
+state and distinct identities. Only `li.list-item[data-job-id]` counts, not
+the duplicate responsive table. Never fetch the pager's application-UI URL.
+
+Each linked detail must independently match the listing ID, title and
+location, its public agency printing identity and one JobPosting record.
+The normalized description comes from visible `#details-info`, not escaped
+JSON-LD. Require actual Apply controls and current opening/closing status;
+when no closing date is published, the listing must agree and CTA controls
+must still be present. A stale Pasadena Police Trainee bulletin retained
+JSON-LD directApply=true and appeared in the list, but both CTA controls were
+absent and the first bold detail notice explicitly said applications were
+not currently accepted; the adapter excludes only this verified closure
+pattern, not unknown or malformed details. The city also publishes future
+application windows: its Executive Assistant bulletin had datePosted Dec 24,
+but an explicit leading underlined notice said applications would only be
+accepted Dec 31–Jan 14, and both Apply controls were absent. The adapter
+excludes only that exact, parsed future-window notice when its closing date
+and structured deadline agree. Unknown missing CTAs still fail.
+Canonical detail is the manual
+application destination (never fetch forms). Unrecognized dates, changing
+pagination, unknown empty boards or failed details reject the snapshot.
+All requests use the guarded HTTP fetcher; the public robots file returned
+404 (ordinary missing), not a login or access-denied response.
