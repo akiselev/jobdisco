@@ -100,10 +100,179 @@ fn bamboo_id(u: &Url) -> Option<&str> {
     let id = u.path().strip_prefix("/careers/")?;
     (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
 }
+// Jobvite's public, unfiltered server-rendered listing. The tenant path
+// must be exact; linked detail URLs identify jobs, not separate tenants.
+fn jobvite_parts(u: &Url) -> Option<(&str, Option<&str>)> {
+    if u.host_str() != Some("jobs.jobvite.com") || validate_public_url(u).is_err() {
+        return None;
+    }
+    let parts = u
+        .path_segments()?
+        .filter(|p| !p.is_empty())
+        .collect::<Vec<_>>();
+    let parts = if parts.first() == Some(&"careers") {
+        &parts[1..]
+    } else {
+        &parts[..]
+    };
+    let valid = |s: &str| {
+        !s.is_empty()
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    };
+    match parts {
+        [tenant, "jobs"] if valid(tenant) => Some((tenant, None)),
+        [tenant, "job", id] if valid(tenant) && valid(id) => Some((tenant, Some(id))),
+        _ => None,
+    }
+}
+#[derive(Debug)]
+struct JobviteRow {
+    url: Url,
+    title: String,
+    location: Option<String>,
+}
+fn jobvite_rows(board: &Url, html: &str, limit: usize) -> Result<Vec<JobviteRow>> {
+    let (tenant, _) = jobvite_parts(board).context("missing Jobvite board")?;
+    let doc = Html::parse_document(html);
+    ensure!(
+        doc.select(&sel("table.jv-job-list")).next().is_some(),
+        "missing Jobvite listing tables"
+    );
+    ensure!(
+        doc.select(&sel("a[rel='next'], .pagination, .jv-pagination"))
+            .next()
+            .is_none(),
+        "unverified Jobvite pagination"
+    );
+    let mut seen = BTreeSet::new();
+    let mut rows = Vec::new();
+    for row in doc.select(&sel("table.jv-job-list tr")) {
+        let links = row
+            .select(&sel("td.jv-job-list-name a[href]"))
+            .collect::<Vec<_>>();
+        if links.is_empty() {
+            ensure!(
+                row.select(&sel("td.jv-job-list-name")).next().is_none(),
+                "missing Jobvite job link"
+            );
+            continue;
+        }
+        ensure!(links.len() == 1, "ambiguous Jobvite posting link");
+        let url = same_origin(board, links[0].value().attr("href").unwrap())?;
+        let (owner, id) = jobvite_parts(&url).context("invalid Jobvite posting URL")?;
+        ensure!(
+            owner == tenant && id.is_some() && url.query().is_none() && url.fragment().is_none(),
+            "Jobvite posting outside board"
+        );
+        let id = id.unwrap().to_owned();
+        ensure!(seen.insert(id), "duplicate Jobvite ID");
+        let title = compact_text(links[0]);
+        ensure!(!title.is_empty(), "missing Jobvite title");
+        let location = row
+            .select(&sel("td.jv-job-list-location"))
+            .next()
+            .map(compact_text)
+            .filter(|s| !s.is_empty());
+        rows.push(JobviteRow {
+            url,
+            title,
+            location,
+        });
+    }
+    // An unrecognized link outside the listing may indicate a different or
+    // partially rendered template; do not assert a complete snapshot.
+    for a in doc.select(&sel("a[href]")) {
+        if let Ok(url) = board.join(a.value().attr("href").unwrap()) {
+            if let Some((owner, Some(id))) = jobvite_parts(&url) {
+                ensure!(
+                    owner == tenant && seen.contains(id),
+                    "Jobvite posting outside listing tables"
+                );
+            }
+        }
+    }
+    ensure!(
+        !rows.is_empty() && rows.len() <= limit,
+        "empty or over-limit Jobvite listing"
+    );
+    Ok(rows)
+}
+fn jobvite_detail(board: &Url, row: &JobviteRow, html: &str, company: &str) -> Result<JobDraft> {
+    let doc = Html::parse_document(html);
+    let (_, id) = jobvite_parts(&row.url).context("missing Jobvite identity")?;
+    let id = id.context("missing Jobvite job ID")?;
+    let visible_title = field(&doc, "h2.jv-header").context("missing Jobvite detail title")?;
+    ensure!(visible_title == row.title, "Jobvite title changed");
+    let mut postings = Vec::new();
+    for node in doc.select(&sel("script[type='application/ld+json']")) {
+        if let Ok(v) = serde_json::from_str::<Value>(&node.text().collect::<String>()) {
+            if v.get("@type").and_then(Value::as_str) == Some("JobPosting") {
+                postings.push(v);
+            }
+        }
+    }
+    ensure!(
+        postings.len() == 1,
+        "missing or ambiguous Jobvite posting metadata"
+    );
+    let post = &postings[0];
+    ensure!(
+        value(post, "identifier").as_deref() == Some(id)
+            && value(post, "title").as_deref() == Some(row.title.as_str()),
+        "Jobvite metadata identity changed"
+    );
+    let description = doc
+        .select(&sel(".jv-job-detail-description"))
+        .next()
+        .map(|e| strip_html(&e.inner_html()))
+        .context("missing Jobvite description")?;
+    ensure!(
+        description.split_whitespace().count() >= 20,
+        "empty Jobvite description"
+    );
+    let apply = row.url.join(&format!("{id}/apply"))?;
+    let advertised = doc
+        .select(&sel(
+            ".jv-job-detail-top-actions a[href], .jv-job-detail-bottom-actions a[href]",
+        ))
+        .filter_map(|a| board.join(a.value().attr("href")?).ok())
+        .any(|u| u == apply);
+    ensure!(advertised, "missing Jobvite apply link");
+    let company = value(post, "hiringOrganization")
+        .or_else(|| {
+            post.get("hiringOrganization")
+                .and_then(|v| value(v, "name"))
+        })
+        .unwrap_or_else(|| company.to_owned());
+    Ok(JobDraft {
+        external_id: id.into(),
+        canonical_url: row.url.to_string(),
+        apply_url: apply.to_string(),
+        company,
+        title: row.title.clone(),
+        description,
+        location: row.location.clone(),
+        remote: None,
+        department: value(post, "industry"),
+        employment_type: value(post, "employmentType"),
+        compensation: None,
+        published_at: value(post, "datePosted"),
+        raw: serde_json::json!({"extractor":"jobvite_public_html"}),
+    })
+}
+
 /// Discover only public, explicit board shapes. A Paylocity job detail cannot
 /// identify a tenant from its numeric ID; extract its View All Jobs link first.
 pub(crate) fn detect(u: &Url) -> Option<(&'static str, String, String)> {
     let host = u.host_str()?;
+    if let Some((tenant, _)) = jobvite_parts(u) {
+        return Some((
+            "jobvite",
+            format!("jobvite-{}", tenant.to_ascii_lowercase()),
+            format!("https://jobs.jobvite.com/{tenant}/jobs"),
+        ));
+    }
     if known_host(u, ".bamboohr.com")
         && host != "www.bamboohr.com"
         && (matches!(u.path(), "/careers" | "/careers/" | "/jobs" | "/jobs/")
@@ -588,6 +757,7 @@ pub async fn scan(
     if pinpoint_posting(&requested).is_some()
         || applicant_id(&requested).is_some()
         || bamboo_id(&requested).is_some()
+        || jobvite_parts(&requested).is_some_and(|(_, id)| id.is_some())
     {
         return Ok(None);
     }
@@ -598,6 +768,18 @@ pub async fn scan(
     let board = Url::parse(&canonical)?;
     let html = get(http, &board, false).await?;
     match surface {
+        "jobvite" => {
+            let rows = jobvite_rows(&board, &html, limit)?;
+            let company = tenant.company_name.as_deref().unwrap_or(&tenant.tenant_key);
+            let mut jobs = Vec::new();
+            for row in rows {
+                jobs.push(
+                    jobvite_detail(&board, &row, &get(http, &row.url, false).await?, company)
+                        .with_context(|| format!("detail {}", row.url))?,
+                );
+            }
+            Ok(Some(jobs))
+        }
         "bamboohr" => {
             let list = board.join("/careers/list")?;
             let rows = bamboo_rows(&get(http, &list, true).await?, limit)?;
@@ -873,6 +1055,125 @@ async fn live_bamboohr_boards() {
                 company_name: Some(company.into()),
                 company_domain: None,
                 discovered_from: "live-bamboo-test".into(),
+                fetch_mode: FetchMode::Http,
+                metadata: Value::Null,
+            })
+            .unwrap();
+        let scanner = scanner.clone();
+        tasks.push(tokio::spawn(
+            async move { scanner.scan_tenant(tenant).await },
+        ));
+    }
+    let mut failures = 0;
+    for t in tasks {
+        let r = t.await.unwrap();
+        eprintln!(
+            "{}: {} jobs, {} changed, {:?}; {:?}",
+            r.tenant_key, r.jobs_seen, r.jobs_changed, r.transport, r.error
+        );
+        if r.error.is_some() || r.jobs_seen == 0 {
+            failures += 1;
+        }
+    }
+    assert_eq!(failures, 0, "live BambooHR scan failed");
+}
+
+#[cfg(test)]
+#[test]
+fn jobvite_board_and_detail_identity() {
+    let board = Url::parse("https://jobs.jobvite.com/acme/jobs").unwrap();
+    assert_eq!(detect(&board).unwrap().1, "jobvite-acme");
+    assert!(detect(&Url::parse("https://jobs.jobvite.com/acme/job/ABC/apply").unwrap()).is_none());
+    let list = r#"<table class="jv-job-list"><tr><td class="jv-job-list-name"><a href="/acme/job/ABC">Engineer</a></td><td class="jv-job-list-location">Pasadena, CA</td></tr></table>"#;
+    let rows = jobvite_rows(&board, list, 1).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert!(jobvite_rows(&board, list, 0).is_err());
+    assert!(jobvite_rows(&board, &list.replace("/acme/job/", "/other/job/"), 2).is_err());
+    assert!(jobvite_rows(
+        &board,
+        &format!("{list}<a rel='next' href='?page=2'>Next</a>"),
+        2
+    )
+    .is_err());
+    assert!(jobvite_rows(
+        &board,
+        &format!("{list}<a href='/acme/job/DEF'>Hidden</a>"),
+        2
+    )
+    .is_err());
+    let detail = format!(
+        r#"<h2 class="jv-header">Engineer</h2><script type="application/ld+json">{{"@type":"JobPosting","identifier":"ABC","title":"Engineer","hiringOrganization":"Acme"}}</script><div class="jv-job-detail-description"><p>{}</p></div><div class="jv-job-detail-top-actions"><a href="/acme/job/ABC/apply">Apply</a></div>"#,
+        "qualified engineer ".repeat(20)
+    );
+    let job = jobvite_detail(&board, &rows[0], &detail, "Acme").unwrap();
+    assert_eq!(job.external_id, "ABC");
+    assert_eq!(job.apply_url, "https://jobs.jobvite.com/acme/job/ABC/apply");
+    assert!(!job.description.contains("<p>"));
+    assert!(jobvite_detail(
+        &board,
+        &rows[0],
+        &detail.replace("/apply", "/not-apply"),
+        "Acme"
+    )
+    .is_err());
+    assert!(jobvite_detail(
+        &board,
+        &rows[0],
+        &detail.replace("\"ABC\"", "\"DEF\""),
+        "Acme"
+    )
+    .is_err());
+}
+
+#[cfg(test)]
+#[tokio::test]
+#[ignore = "live public BambooHR boards"]
+async fn live_jobvite_boards() {
+    use crate::{
+        browser::BrowserPool,
+        config::{AppPaths, RuntimeConfig},
+        db::Db,
+        model::{AtsKind, FetchMode, TenantDraft},
+        scanner::Scanner,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let p = root.path();
+    let paths = AppPaths {
+        data_dir: p.into(),
+        cache_dir: p.join("cache"),
+        config_dir: p.join("config"),
+        db_path: p.join("test.sqlite"),
+        browser_runtime_dir: p.join("browser"),
+        chrome_profile_dir: p.join("profile"),
+    };
+    let db = Db::open(&paths.db_path).unwrap();
+    let mut cfg = RuntimeConfig::load();
+    cfg.public_only = true;
+    cfg.scheduler_enabled = false;
+    cfg.global_concurrency = 2;
+    cfg.per_host_concurrency = 1;
+    cfg.min_host_delay = std::time::Duration::from_secs(1);
+    cfg.max_generic_jobs = 100;
+    let http = HttpFetcher::new(db.clone(), cfg.clone()).unwrap();
+    let browser = BrowserPool::new(paths, db.clone(), 1).unwrap();
+    let scanner = Scanner::new(db.clone(), http, browser, cfg);
+    let mut tasks = Vec::new();
+    for (key, url, company) in [
+        (
+            "laserfiche-test",
+            "https://jobs.jobvite.com/laserfiche/jobs",
+            "Laserfiche",
+        ),
+        ("funko-test", "https://jobs.jobvite.com/funko/jobs", "Funko"),
+    ] {
+        let tenant = db
+            .upsert_tenant(&TenantDraft {
+                ats: AtsKind::Generic,
+                tenant_key: key.into(),
+                careers_url: url.into(),
+                company_name: Some(company.into()),
+                company_domain: None,
+                discovered_from: "live-jobvite-test".into(),
                 fetch_mode: FetchMode::Http,
                 metadata: Value::Null,
             })

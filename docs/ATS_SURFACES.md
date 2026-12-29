@@ -275,3 +275,25 @@ means closed. A complete cross-origin employer-to-TriNet adapter is
 still pending; do not convert Prolacta's ten stale job links into ten
 vacancies or claim a full ATS snapshot. Preserve its employer source
 for later rechecks.
+
+### Jobvite (public hosted HTML)
+
+The unfiltered `https://jobs.jobvite.com/<tenant>/jobs` board exposes
+server-rendered `jv-job-list` tables, with title, location and stable posting
+ID. The adapter refuses ambiguous, over-limit, empty, cross-tenant, duplicate,
+or visibly paginated lists and requires every linked posting's visible
+title, JSON-LD identifier/title and advertised application link to agree.
+Description comes from the visible posting body; application forms are not
+fetched. A textual location such as "Long Beach, United States" is retained
+as published, rather than inferring state or remote eligibility. Other
+Jobvite variants (filtered search, custom view-all, pagination) are not
+claimed supported.
+
+Actual isolated public-only Scanner test, Dec 28 2026: Laserfiche 12
+jobs, Funko 11 jobs, all 23 written to a disposable SQLite database.
+Internet Brands listing returned 41 unique detail URLs in the same
+table template but was not fully scanned. Dayforce (Crafty Apes / Xencor)
+returned public JavaScript shells without job rows in initial HTML;
+PageUp Cal State LA returned 20 distinct listing rows with an explicit
+"More Jobs" link to page 2 and 116 total indicated. Both remain source
+candidates, not supported snapshots.

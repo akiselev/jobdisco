@@ -34,6 +34,7 @@ const FAMILIES: &[Family] = &[
     Family{name:"pinpoint",pattern:"pinpointhq.com",kind:Match::Domain},
     Family{name:"paylocity",pattern:"recruiting.paylocity.com",kind:Match::Host},
     Family{name:"applicantpro",pattern:"applicantpro.com",kind:Match::Domain},
+    Family{name:"jobvite",pattern:"jobs.jobvite.com",kind:Match::Host},
     Family{name:"bamboohr",pattern:"bamboohr.com",kind:Match::Domain},
 ];
 

@@ -115,3 +115,13 @@ its official [Greenhouse board](https://job-boards.greenhouse.io/k2spacecorporat
 is a separate vacancy-source candidate. The awardee table page was retrieved
 but its displayed table requires rendering/data discovery; no bulk extraction
 or live hiring verification is claimed.
+
+## Additional local employer boards, December 28 (evening)
+
+`la-employer-ats-expansion-20261228.json` records 25 additional employer
+source leads saved to the Jobs source queue, deduplicated against its
+then-current inventory. This includes Jobvite, Dayforce, PageUp, existing
+public ATS families, and independent first-party career pages. The source
+evidence is discovery, not a claim every board contains current or eligible
+vacancies. A source whose stated local area needs confirmation is explicitly
+labelled. Wider commute candidates remain secondary to Pasadena/SGV.
