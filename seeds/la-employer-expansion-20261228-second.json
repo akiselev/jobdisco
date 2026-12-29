@@ -1,0 +1,286 @@
+{
+  "discovered_on": "2026-12-28",
+  "purpose": "32 distinct employer leads plus 3 alternate first-party category sources for already recorded institutions. Source candidates only; not verified active postings.",
+  "sources": [
+    {
+      "company": "AB Dynamics / Dynamic Research Inc.",
+      "url": "https://abdynamics.pinpointhq.com/",
+      "source_id": "source_b20d0ba44b56241ca03e91f9",
+      "notes": "Torrance; vehicle dynamics testing equipment/software; Pinpoint employer board and local role https://abdynamics.pinpointhq.com/postings/f58f0cfa-9eba-4e1a-9113-540db216902b. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ADP (corporate careers)",
+      "url": "https://jobs.adp.com/en/jobs/?language=en",
+      "source_id": "source_a5b81bb2eb939a938c8f331a",
+      "notes": "Pasadena 55 South Lake; corporate software engineering and HR technology employer, not ADP WFN candidate-facing ATS; official local role https://jobs.adp.com/en/jobs/282942/application-developer/; first-party search page displays job results. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "AGBO",
+      "url": "https://agbo.breezy.hr/",
+      "source_id": "source_6b3f60b4d4c717cdab31678f",
+      "notes": "Los Angeles independent film/creative production, Unreal engine and technical artists; official site https://agbo.com/careers/; Breezy board includes expressions of interest, distinguish pools from jobs. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Ampaire",
+      "url": "https://www.ampaire.com/careers",
+      "source_id": "source_453a9405d5c520a9e1772e4d",
+      "notes": "Long Beach headquarters (and older Hawthorne location text); electric commercial aviation/powertrain and controls; official careers page links role-specific jobs.gusto.com; Gusto/custom, do not infer live vacancies. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ASUS USA",
+      "url": "https://jobs.jobvite.com/asus/jobs",
+      "source_id": "source_88107b640e4268f88cd1d3d8",
+      "notes": "City of Industry; computer systems engineering, components, AI servers and operations; Jobvite board explicitly lists City of Industry roles; canonical unfiltered employer board. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "ChargerHelp",
+      "url": "https://chargerhelp.recruitee.com/",
+      "source_id": "source_0c13d713254feaf616d3f1c2",
+      "notes": "Los Angeles EV charger reliability/maintenance and operations software; Recruitee branded board; official https://www.chargerhelp.com/careers; local training hub confirmed https://laincubator.org/laci-chargerhelp-nations-first-ev-charger-maintenance-training-hub/. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Concorde Battery",
+      "url": "https://concordebatteryca.applicantpro.com/jobs/",
+      "source_id": "source_eb127ed50e03db74723bc411",
+      "notes": "West Covina; commercial and industrial battery manufacture, testing and electronics; official address https://www.concordebattery.com/contact-us and branded ATS source local posting https://concordebatteryca.applicantpro.com/jobs/3794228; no actual iframe yet verified. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Craftwater",
+      "url": "https://jobs.lever.co/craftwater",
+      "source_id": "source_a9064d5bb3ab08d2c34c7e1e",
+      "notes": "Pasadena; water/urban infrastructure modeling, GIS, engineering design; employer careers source https://www.craftwater.com/careers and local board filter https://jobs.lever.co/craftwater?location=Pasadena; Lever. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "registered",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Criteria Corp",
+      "url": "https://criteriacorp.bamboohr.com/careers",
+      "source_id": "source_5e5839ad9b49b1879bf1d274",
+      "notes": "Los Angeles-origin employment assessment software/data analytics; exact BambooHR link from official https://www.criteriacorp.com/careers; locality historical https://www.criteriacorp.com/about-us, actual role location must be checked. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "EVgo",
+      "url": "https://ats.rippling.com/evgo-careers/jobs",
+      "source_id": "source_25453d9947fe6b80b8d7e675",
+      "notes": "El Segundo; EV charging, power electronics and distributed infrastructure software; Rippling employer board has local El Segundo listing; employer career link https://evgo.com/company/careers/. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Fehr & Peers",
+      "url": "https://jobs.lever.co/fehrandpeers",
+      "source_id": "source_1057d195a61102ce150100f5",
+      "notes": "Los Angeles; transportation analytics/modeling, civil engineering consulting; employer careers https://www.fehrandpeers.com/careers/ and local ATS filter https://jobs.lever.co/fehrandpeers/?location=Los+Angeles%2C+California; Lever. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "identified",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "hQphotonics",
+      "url": "https://hqphotonics.net/career/",
+      "source_id": "source_0054e01f62fc3a6d31f5c8ca",
+      "notes": "Local Caltech spinout listed https://local.caltech.edu/economic-impact/local-startups; photonic integrated circuits and RF electronics; first-party open-positions page. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Illuminant Surgical",
+      "url": "https://www.illuminant.ai/careers",
+      "source_id": "source_7ff7f175635d418b65833947",
+      "notes": "Los Angeles 90064; surgical augmented visualization, computer graphics, imaging software and hardware; official career page names LA HQ. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "InCharge Energy",
+      "url": "https://job-boards.greenhouse.io/inchargeenergy",
+      "source_id": "source_c542cee281d96a0b7941e84d",
+      "notes": "Los Angeles 90034; commercial EV charging systems, energy management; Greenhouse employer board; https://inchargeus.com/locations/ confirms LA office. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "identified",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Lender Price",
+      "url": "https://careers.smartrecruiters.com/LenderPrice",
+      "source_id": "source_512592466df25a7a3d8e0a30",
+      "notes": "Pasadena mortgage technology software (local company identity also official press https://lenderprice.com/lender-price-appoints-former-dark-matter-technologies-ceo-sean-dugan-as-chief-business-officer/); branded SmartRecruiters portal; no access/scan asserted. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Los Angeles Cleantech Incubator (LACI)",
+      "url": "https://laincubator.org/careers/",
+      "source_id": "source_84f7eba775e77d042afca766",
+      "notes": "DTLA La Kretz campus; local climate/energy startup accelerator and engineering prototyping center; own careers page with address; directory source https://laincubator.org/startups/ useful to expand employers; monitor relevant tech/program roles.. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Moleaer",
+      "url": "https://www.moleaer.com/en-us/careers",
+      "source_id": "source_73a7fd02c3b060318d5b5eab",
+      "notes": "Hawthorne; nanobubble industrial water/gas technology; official site displays current Hawthorne location inline role descriptions; separate TriNet detail links found indexed but status unverified. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "NEOTech",
+      "url": "https://www.neotech.com/about-neo-tech/careers/",
+      "source_id": "source_710fc44cde71bbaa034a6efb",
+      "notes": "Chatsworth HQ; electronics manufacturing (PCB assembly, microelectronics, test systems); https://www.neotech.com/about-neo-tech/locations/chatsworth-california/; official Paycom link is JS shell https://www.paycomonline.net/v4/ats/web.php/portal/5FFD48E5DB482A6F32557EB38F5A684E/career-page; retain as first-party candidate, Paycom still unsupported. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Nuanced Health",
+      "url": "https://www.nuancedhealth.com/careers",
+      "source_id": "source_0fc3c6838402adbe9077ba51",
+      "notes": "Los Angeles 90032; drug discovery, bioinformatics and research workflows; own jobs page and direct LA software role https://www.nuancedhealth.com/careers-swe (requires BS, do not treat as fit). Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Nuvola Technology",
+      "url": "https://nuvola.tech/careers/",
+      "source_id": "source_9630b229e716fd0ebc314c6e",
+      "notes": "Los Angeles; battery separator materials, industrial processes and deep tech; own careers page identifies onsite Los Angeles and current process engineering listing. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Oliver Inc.",
+      "url": "https://oliverinc.com/careers/",
+      "source_id": "source_8f6e8d5dd713a1745aa7d0bb",
+      "notes": "Los Angeles; printing, packaging production, production/printing workflows; employer careers source; applicantpro official local posting https://oliverinc.applicantpro.com/jobs/4202805; confirm actual linked iframe before scanning. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Patexia / LexDana",
+      "url": "https://solutions.patexia.com/careers",
+      "source_id": "source_979f7406457561cb5a4b898f",
+      "notes": "Century City and Santa Monica; legal engineering, structured patent data and cite-backed search; official custom careers page lists LA AI product engineer no mandatory degree shown, direct https://solutions.patexia.com/careers/founding-ai-product-engineer. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Rappel",
+      "url": "https://rappelclimate.com/about",
+      "source_id": "source_c9748b6758a7a32d70f5b4ce",
+      "notes": "Pasadena/Oakland; energy-efficiency and building decarbonization tech; company About/Careers page states Pasadena, check actual roles before application. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Relativity Space",
+      "url": "https://job-boards.greenhouse.io/relativity",
+      "source_id": "source_ef6335c40f195a847972813e",
+      "notes": "Long Beach; launch vehicles and advanced additive manufacturing; employer board redirects to branded career page https://www.relativityspace.com/careers. Monitor civilian manufacturing/tooling/software opportunities; no weapon role targeting.. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "identified",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Sensate Robotics",
+      "url": "https://sensate-robotics.com/careers",
+      "source_id": "source_361fe66cd16115f5c1ba6a6e",
+      "notes": "Los Angeles; tactile robotic sensing and industrial automation; first-party site identifies Los Angeles and career routes; public UX rendered page; details not evaluated. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Stacy Witbeck",
+      "url": "https://stacywitbeck.pinpointhq.com/",
+      "source_id": "source_7d722873cb867ddd1291ae3f",
+      "notes": "LA County; transit infrastructure engineering/construction and engineering project systems; Pinpoint employer board and location posting https://stacywitbeck.pinpointhq.com/postings/551e75ff-2933-4466-ab73-0acd1b8736c0. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "The Wonderful Company",
+      "url": "https://careers.wonderful.com/",
+      "source_id": "source_dfbc0a47c00bb8fb6a9e17a1",
+      "notes": "Los Angeles HQ; food manufacturing/conglomerate with significant in-house software, data, AI and industrial operations; direct official local IT posting https://careers.wonderful.com/jobs/744000027276933 confirms location (degree required for that role; not fit). SmartRecruiters-backed custom board, research source only. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Varda Space Industries",
+      "url": "https://job-boards.greenhouse.io/vardaspace",
+      "source_id": "source_9cd0791918552f23496042c3",
+      "notes": "El Segundo; commercial microgravity pharmaceutical manufacturing; employer board redirects to careers presentation https://www.varda.com/careers which gives location 225 S Aviation; Greenhouse listings publicly indexed; use only civilian manufacturing/tech roles. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "identified",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "W.E. O'Neil Construction",
+      "url": "https://weoneil.pinpointhq.com/",
+      "source_id": "source_6615e58fa04b6c4204a6d845",
+      "notes": "Los Angeles office https://www.weoneil.com/office/los-angeles/; monitor construction technology/BIM/project software; Pinpoint, employer career page https://www.weoneil.com/careers/. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Widget Makers",
+      "url": "https://www.widgetmakers.com/careers",
+      "source_id": "source_37f44328b462f26a20bcea80",
+      "notes": "Los Angeles near LAX; small precision manufacturing shop, CNC/production engineering; first-party company listing has local manufacturing roles and detail links. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Xos Trucks",
+      "url": "https://apply.workable.com/xos-trucks/?lng=en",
+      "source_id": "source_5ac53d4a49938924f3b85dca",
+      "notes": "Los Angeles 90065; electrified commercial trucks, charging and telematics; official https://www.xostrucks.com/careers and employer Workable portal. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Xseer Pharmaceuticals",
+      "url": "https://www.xseerpharma.com/career",
+      "source_id": "source_a569fff5761f0f8ef0d239ed",
+      "notes": "Westwood, Los Angeles; sterile pharma manufacturing, quality engineering and automation; employer custom career page lists LA address and job detail links. Discovered 2026-12-28 via public official employer/ATS evidence; source candidate only, not verified active/eligible posting.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Sony Pictures Entertainment (first-party technology board)",
+      "url": "https://www.sonypicturesjobs.com/category/technology-infosec-jobs/22978/8857024/1",
+      "source_id": "source_6c4d5ce0ab9ac99d7d417da1",
+      "notes": "Dec28 observed separate official employer-hosted TalentBrew frontend: 16 Technology/InfoSec roles in Culver City, page1 15 and visible Next; actual detail JR115329 full text and direct Workday application link. This is an independently public alternative source, not a Workday bypass. Do not double-enroll overlapping Sony scopes. Generic adapter validation pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Warner Bros Discovery (LA first-party careers)",
+      "url": "https://careers.wbd.com/global/en/los-angeles-jobs/",
+      "source_id": "source_2faa2e3b8a0b27623c722cf0",
+      "notes": "Dec28 official employer careers frontend (Phenom-style), local LA scope with public job title, requisition and location. Alternative to Workday; no full scan yet. Preserve distinct scope and do not count twice in employer milestone.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    },
+    {
+      "company": "Cedars-Sinai (first-party IT category board)",
+      "url": "https://careers.cshs.org/category/information-technology-jobs/252/8196432/1",
+      "source_id": "source_d6952684fb8e37320119661b",
+      "notes": "Official Cedars IT marketing page links to public TalentBrew category, 21 unique roles across 2 pages; one individual detail matched public job ID and Oracle req, no application requested. Alternative category to already saved employer landing; do not count as new employer or duplicate overlap. Full adapter scan pending.",
+      "status_at_discovery": "pending_discovery",
+      "discovered_on": "2026-12-28"
+    }
+  ]
+}
