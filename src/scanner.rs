@@ -58,6 +58,9 @@ impl Scanner {
         ).await? {
             return Ok((jobs,0,"public-html".into()));
         }
+        if let Some(jobs) = crate::board_recipes::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {
+            return Ok((jobs,0,"public-html".into()));
+        }
         use crate::local_boards;
         let source = tenant.careers_url.trim_end_matches('/');
         if matches!(source, local_boards::ARROW | local_boards::LUX) {
@@ -211,7 +214,8 @@ impl Scanner {
         while let Some(result)=fetched.next().await{detail_attempts+=1;match result{Ok(mut found)=>jobs.append(&mut found),Err(_)=>detail_failures+=1}}
         if self.cfg.public_only && jobs.iter().any(|j| j.title.trim().is_empty()
             || j.description.split_whitespace().count()<20
-            || !Url::parse(&j.canonical_url).is_ok_and(|u| validate_public_url(&u).is_ok())) {
+            || !Url::parse(&j.canonical_url).is_ok_and(|u| validate_public_url(&u).is_ok())
+            || !Url::parse(&j.apply_url).is_ok_and(|u| validate_public_url(&u).is_ok())) {
             bail!("incomplete public JobPosting data; previous snapshot retained");
         }
         dedup_generic(&mut jobs);

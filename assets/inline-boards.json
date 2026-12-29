@@ -1,0 +1,14 @@
+[
+  {
+    "board": "https://silc.com/join-us/",
+    "company": "SiLC Technologies",
+    "cards": ".jtable .items > .item",
+    "title": ".heading .ititle:nth-of-type(1)",
+    "location": ".heading .ititle:nth-of-type(2)",
+    "description": ".hidden .dtext",
+    "apply_links": ".d-links a[href]",
+    "title_attribute": "data-title",
+    "shared_application": "#popForm1",
+    "pagination": ".jtable .pagination"
+  }
+]

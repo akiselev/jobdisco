@@ -116,3 +116,49 @@ Live pilot on December 28: Fuser 10, Teradyne Agoura Hills search 35,
 AMETEK Rosemead search 4; all 49 returned complete detail records and were
 stored in the isolated test database. Search-scoped counts are not necessarily
 all local openings; rely on each posting's actual location and eligibility.
+
+## Hybrid and custom boards
+
+Breezy HR and JazzHR now have hosted HTML adapters and discovery patterns. They
+remain `generic` on the wire so existing Jobs registrations (including OffWorld)
+do not need an ATS migration. A discovered board carries `metadata.surface`
+(`breezy` or `jazzhr`). Deduplicate by canonical board and existing tenant before
+registering, not only by key. Common Crawl queries can target these two domains.
+The scanner checks every card and detail, rejects unexpected pagination, and
+deduplicates Breezy positions repeated under different locations. Breezy
+requires matching canonical URL, position ID and a public role-specific apply
+link. When structured posting data is absent, the expected canonical page,
+heading, actual visible location, complete description and matching apply link
+are required; malformed structured data fails closed.
+
+Unknown first-party sites with inline job descriptions can be added to the
+small version-controlled `assets/inline-boards.json` recipe registry. Recipes
+select job cards, title, location, description, apply links and pagination;
+optionally validate a title attribute and identify a shared application modal.
+SiLC is the first real example: no public per-job URL or ID, so exact
+title/location provides provisional stable identity. The canonical URL
+uses a browser text-fragment to highlight role/location (which may not scroll
+in all browsers); this remains a link to the official board, not a fabricated
+posting path. Title/location changes require human reconciliation. No individual
+description is inferred from list summaries. A missing per-role application
+link opens the official board instead of inventing an application endpoint.
+
+Generic HTML extraction also supports Schema.org JobPosting microdata and
+unique explicitly labelled HTTPS application anchors on a single matching
+detail page. The employer listing and application URL remain separate: a valid
+description may point to a known ATS or a custom form page. Ambiguous links,
+credential-like query keys, private hosts and inline form actions are not
+treated as application destinations. Recognized ATS iframe links are surfaced
+as discovery candidates. A bare list of external job links is not a complete
+posting snapshot; discover/register those boards separately rather than
+automatically following arbitrary external links. No submission or application
+form crawl is performed.
+
+Run `cargo test --locked live_expanded_boards -- --ignored --nocapture` to test
+real public boards using the production Scanner and temporary database.
+Second pilot returned 16 SiLC, 12 Voltify, 19 Throne Labs and 10 OffWorld
+postings. Counts are observations on Dec 28, not fixed expected counts.
+SmartRecruiters' official [public Posting API](https://developers.smartrecruiters.com/docs/posting-api)
+is documented, but its robots.txt disallows ordinary crawlers; the hosted
+career-board robots response was a redirect, which the guarded fetcher does
+not follow for policy. API coverage was not enabled or claimed.

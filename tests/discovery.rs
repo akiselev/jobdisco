@@ -253,3 +253,55 @@ async fn live_public_ats_pilot() {
     println!("active jobs: {}; tenants: {}", jobs.len(), tenants.len());
     assert!(summary.succeeded > 0 && !jobs.is_empty(), "no successful nonempty public feed in pilot");
 }
+
+#[test]
+fn public_application_handoff_preserves_listing_identity() {
+    let page="https://acme.com/careers/engineer";
+    let structured=r#"<script type="application/ld+json">{"@type":"JobPosting","title":"Engineer","description":"A detailed job.","url":"/careers/engineer","identifier":{"value":"123"}}</script>"#;
+    let html=format!("{structured}<a href='https://jobs.lever.co/acme/123/apply'>Apply now</a><form action='https://other.com/submit'></form>");
+    let j=extract_page(page,&html).jobs.remove(0);
+    assert_eq!(j.canonical_url,page);
+    assert_eq!(j.external_id,"123");
+    assert_eq!(j.apply_url,"https://jobs.lever.co/acme/123/apply");
+    let html=format!("{structured}<a href='https://forms.acme.com/role/123'>Apply online</a>");
+    assert_eq!(extract_page(page,&html).jobs[0].apply_url,"https://forms.acme.com/role/123");
+    for cta in ["<a href='https://127.0.0.1/private'>Apply now</a>",
+        "<a href='https://forms.acme.com/role?token=secret'>Apply now</a>",
+        "<a href='https://forms.acme.com/one'>Apply</a><a href='https://forms.acme.com/two'>Apply Now</a>",
+        "<form action='https://forms.acme.com/submit' method='post'><button>Apply</button></form>"] {
+        assert_eq!(extract_page(page,&format!("{structured}{cta}")).jobs[0].apply_url,page);
+    }
+}
+
+#[test]
+fn hosted_html_board_detection_and_iframe_discovery() {
+    for (input,board,surface) in [
+        ("https://acme.breezy.hr/p/abcdef012345-engineer","https://acme.breezy.hr/","breezy"),
+        ("https://acme.applytojob.com/apply/aBC1/Engineer","https://acme.applytojob.com/apply","jazzhr"),
+    ] {
+        let d=detect_tenant(input,"test").unwrap();
+        assert_eq!(d.ats,AtsKind::Generic);
+        assert_eq!(d.careers_url,board);
+        assert_eq!(d.metadata["surface"],surface);
+    }
+    assert!(detect_tenant("https://acme.breezy.hr/logo.png","test").is_none());
+    assert!(detect_tenant("https://acme.applytojob.com/robots.txt","test").is_none());
+    let extracted=extract_page("https://acme.com/jobs", "<iframe src='https://acme.breezy.hr/'></iframe><iframe src='https://other.com/unknown'></iframe>");
+    assert_eq!(extracted.candidate_links,vec!["https://acme.breezy.hr/"]);
+}
+
+#[test]
+fn microdata_custom_board_with_external_application() {
+    let page="https://acme.com/careers/engineer";
+    let html=format!(r#"<div itemscope itemtype="https://schema.org/JobPosting"><h1 itemprop="title">Engineer</h1>
+    <div itemprop="description"><p>{}</p></div><meta itemprop="addressLocality" content="Pasadena">
+    <meta itemprop="addressRegion" content="CA"><meta itemprop="hiringOrganization" content="Acme">
+    <a href="https://acme.applytojob.com/apply/xyz/Engineer">Apply</a></div>"#,"word ".repeat(45));
+    let x=extract_page(page,&html);
+    assert_eq!(x.jobs.len(),1);
+    assert_eq!(x.jobs[0].apply_url,"https://acme.applytojob.com/apply/xyz/Engineer");
+    assert_eq!(x.jobs[0].location.as_deref(),Some("Pasadena, CA"));
+    assert_eq!(x.jobs[0].description.split_whitespace().count(),45);
+    // No schema or explicit scoped description: do not turn navigation into an opening.
+    assert!(extract_page(page,"<h1>Careers</h1><form><button>Apply</button></form>").jobs.is_empty());
+}

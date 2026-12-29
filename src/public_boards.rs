@@ -32,10 +32,12 @@ fn body_text(el: ElementRef<'_>) -> String {
         .map(text)
         .filter(|s| !s.is_empty())
         .collect();
-    if parts.is_empty() {
-        text(el)
-    } else {
+    let whole = text(el);
+    if parts.join(" ") == whole {
         parts.join("\n")
+    } else {
+        // Do not drop standalone text or introductions outside block tags.
+        whole
     }
 }
 fn same_origin(base: &Url, href: &str) -> Result<Url> {
@@ -110,7 +112,9 @@ fn fuser_detail(url: &Url, html: &str) -> Result<JobDraft> {
         "Fuser detail id disagrees with listing"
     );
     ensure!(
-        job.description.split_whitespace().count() >= 40 && job.location.is_some(),
+        !job.title.trim().is_empty()
+            && job.description.split_whitespace().count() >= 40
+            && job.location.is_some(),
         "incomplete Fuser job description or location"
     );
     if let Some(raw) = job
@@ -126,8 +130,9 @@ fn fuser_detail(url: &Url, html: &str) -> Result<JobDraft> {
     }
     job.external_id = id;
     job.canonical_url = url.to_string();
-    // The employer detail page links to the external form. Do not crawl it.
-    job.apply_url = url.to_string();
+    // The listing independently identifies the matching Ashby application URL.
+    // Record it, never crawl the application form or the denied vendor API.
+    job.apply_url = format!("https://jobs.ashbyhq.com/fuser/{}", job.external_id);
     Ok(job)
 }
 
@@ -439,6 +444,10 @@ mod tests {
         );
         let job = fuser_detail(links.get(id).unwrap(), &doc).unwrap();
         assert_eq!(job.external_id, id);
+        assert_eq!(
+            job.apply_url,
+            format!("https://jobs.ashbyhq.com/fuser/{id}")
+        );
         assert!(job.description.contains("\nRequirements"));
         assert!(fuser_detail(
             &Url::parse("https://fuser.studio/careers/66a932f4-4268-4232-b2c9-f6edbb2e2881")

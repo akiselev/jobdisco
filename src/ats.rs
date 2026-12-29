@@ -49,6 +49,9 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
     if matches!(host.as_str(), "careers.smartrecruiters.com" | "jobs.smartrecruiters.com") && !parts.is_empty() {
         let key = parts[0].to_string(); return Some(make(AtsKind::Smartrecruiters, key.clone(), format!("https://careers.smartrecruiters.com/{key}"), Value::Null));
     }
+    if let Some((surface, board)) = crate::board_recipes::hosted_board(&url) {
+        return Some(make(AtsKind::Generic, host.clone(), board, serde_json::json!({"surface":surface})));
+    }
     if host.ends_with(".myworkdayjobs.com") {
         // Workday boards live under a site path (e.g. /Lateral-US); the bare
         // host returns 406. URLs are <host>/<site> or <host>/<locale>/<site>,

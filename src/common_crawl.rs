@@ -29,6 +29,8 @@ const FAMILIES: &[Family] = &[
     Family{name:"personio",pattern:"jobs.personio.de",kind:Match::Domain},
     Family{name:"teamtailor",pattern:"teamtailor.com",kind:Match::Domain},
     Family{name:"workday",pattern:"myworkdayjobs.com",kind:Match::Domain},
+    Family{name:"breezy",pattern:"breezy.hr",kind:Match::Domain},
+    Family{name:"jazzhr",pattern:"applytojob.com",kind:Match::Domain},
 ];
 
 pub async fn scan(db: &Db, selector: &str, limit_per_family: usize, bulk: bool, user_agent: &str, only: &[String]) -> Result<CommonCrawlReport> {

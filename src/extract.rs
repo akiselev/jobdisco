@@ -27,6 +27,10 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         }
     }
 
+    if out.jobs.is_empty() {
+        out.jobs = microdata_jobs(&document, base_url);
+    }
+
     let mut job_links = BTreeSet::new();
     let mut next_links = BTreeSet::new();
     let mut candidate_links = BTreeSet::new();
@@ -42,8 +46,16 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         }
     }
 
+    // Embedded public boards are discovery candidates, not crawl targets.
+    if let Ok(frames) = Selector::parse("iframe[src]") {
+        for frame in document.select(&frames) {
+            if let Some(url) = frame.value().attr("src").and_then(|src| absolute(base.as_ref(), src)) {
+                if crate::ats::detect_tenant(&url, "embedded").is_some() { candidate_links.insert(url); }
+            }
+        }
+    }
     // ATS links can also live in script/config blobs rather than anchors.
-    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com)[^\s\"'<>\\]*"#).unwrap();
+    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|breezy\.hr|applytojob\.com)[^\s\"'<>\\]*"#).unwrap();
     for m in ats_url.find_iter(html) { candidate_links.insert(html_unescape_url(m.as_str())); }
 
     out.job_links = job_links.into_iter().collect();
@@ -61,7 +73,73 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         lower.contains("id=\"__next\"") || lower.contains("id=\"root\"") || lower.contains("data-reactroot")
     );
     dedup_jobs(&mut out.jobs);
+    // Associate a CTA only with a single specific posting. A careers board may
+    // list many jobs and a global "Apply" link; never assign it to every job.
+    if out.jobs.len() == 1 && Url::parse(&out.jobs[0].canonical_url).ok().zip(base.clone())
+        .is_some_and(|(a,b)|a.origin()==b.origin() && a.path()==b.path()) {
+        if let Some(dest) = advertised_application(base_url, &document) {
+            out.jobs[0].apply_url = dest;
+        }
+    }
     out
+}
+
+/// Schema.org microdata is common in employer-authored pages that have
+/// neither an ATS API nor JSON-LD. Only actual JobPosting scopes qualify.
+fn microdata_jobs(doc: &Html, page: &str) -> Vec<JobDraft> {
+    let Ok(scope) = Selector::parse("[itemscope][itemtype='https://schema.org/JobPosting'],[itemscope][itemtype='http://schema.org/JobPosting']") else { return Vec::new() };
+    let entries = doc.select(&scope).collect::<Vec<_>>();
+    let field = |node: scraper::ElementRef<'_>, prop: &str| -> Option<String> {
+        let sel = Selector::parse(&format!("[itemprop='{prop}']")).ok()?;
+        let el = node.select(&sel).next()?;
+        el.value().attr("content").or_else(|| el.value().attr("datetime"))
+            .or_else(|| el.value().attr("href")).map(str::to_owned)
+            .or_else(|| Some(el.text().collect::<Vec<_>>().join(" ")))
+            .map(|s|s.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|s|!s.is_empty())
+    };
+    let base = Url::parse(page).ok();
+    entries.iter().map(|&node| {
+        let canonical_url = field(node,"url").and_then(|v|absolute(base.as_ref(),&v))
+            .unwrap_or_else(|| if entries.len()==1 { page.to_owned() } else { String::new() });
+        let title = field(node,"title").unwrap_or_default();
+        let description = field(node,"description").unwrap_or_default();
+        let company = field(node,"hiringOrganization").unwrap_or_default();
+        let location = ["addressLocality","addressRegion","addressCountry"].iter().filter_map(|prop|field(node,prop)).collect::<Vec<_>>().join(", ");
+        let location = if location.is_empty(){field(node,"jobLocation")}else{Some(location)};
+        let external_id = field(node,"identifier").unwrap_or_else(||url_id(&canonical_url));
+        JobDraft{external_id,canonical_url:canonical_url.clone(),apply_url:canonical_url,company,title,description,
+            location,remote:field(node,"jobLocationType").map(|x|x.eq_ignore_ascii_case("TELECOMMUTE")),
+            department:None,employment_type:field(node,"employmentType"),compensation:None,published_at:field(node,"datePosted"),
+            raw:serde_json::json!({"extractor":"schemaorg_microdata"})}
+    }).collect()
+}
+
+/// A job detail can point to an external ATS or custom HTTPS application page.
+/// Record only a unique visible, explicitly labelled link. Never request the
+/// destination or interpret a form action as a navigation link.
+fn advertised_application(page: &str, doc: &Html) -> Option<String> {
+    let base = Url::parse(page).ok()?;
+    let selector = Selector::parse("a[href]").ok()?;
+    let mut links = BTreeSet::new();
+    for a in doc.select(&selector) {
+        let label = a.text().collect::<Vec<_>>().join(" ")
+            .split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
+        let label = label.trim_end_matches(['!', '.', '→', '›']).trim();
+        if !matches!(label, "apply" | "apply now" | "apply here" | "apply for this job" |
+            "apply for this position" | "apply to position" | "apply online") { continue; }
+        let href = a.value().attr("href")?;
+        if href.starts_with('#') || href.starts_with("?") { continue; }
+        let Ok(mut url) = base.join(href) else { continue; };
+        if crate::http::validate_public_url(&url).is_err() { continue; }
+        if url.query_pairs().any(|(k,_)| {
+            let k=k.to_ascii_lowercase();
+            ["token","password","secret","credential","session","auth","api_key"].iter().any(|s|k.contains(s))
+        }) { continue; }
+        url.set_fragment(None);
+        if url != base { links.insert(url.to_string()); }
+    }
+    if links.len() == 1 { links.pop_first() } else { None }
 }
 
 fn collect_job_jsonld(value: &Value, page_url: &str, jobs: &mut Vec<JobDraft>) {
@@ -89,7 +167,7 @@ fn job_from_jsonld(v: &Value, page_url: &str) -> JobDraft {
     let employment_type = stringish(v.get("employmentType"));
     let compensation = v.get("baseSalary").map(|x| compact_json(x));
     let published_at = stringish(v.get("datePosted"));
-    let canonical_url = stringish(v.get("url")).unwrap_or_else(|| page_url.to_string());
+    let canonical_url = stringish(v.get("url")).and_then(|u| absolute(Url::parse(page_url).ok().as_ref(), &u)).unwrap_or_else(|| page_url.to_string());
     let external_id = v.get("identifier").and_then(|id| id.get("value").or(Some(id))).and_then(|v| stringish(Some(v))).unwrap_or_else(|| url_id(&canonical_url));
     let remote = stringish(v.get("jobLocationType")).map(|s| s.to_ascii_uppercase().contains("TELECOMMUTE"))
         .or_else(|| location.as_deref().map(|s| s.to_ascii_lowercase().contains("remote")));
@@ -141,7 +219,7 @@ pub fn extract_detail_job(page_url: &str, html: &str) -> Option<JobDraft> {
     Some(JobDraft {
         external_id: url_id(&canonical_url),
         canonical_url: canonical_url.clone(),
-        apply_url: canonical_url,
+        apply_url: advertised_application(page_url, &document).unwrap_or(canonical_url),
         company: decode_entities(&company),
         title: decode_entities(&title),
         description: decode_entities(&description),
@@ -208,7 +286,7 @@ fn is_job_link(url: &str, text: &str) -> bool {
 }
 fn dedup_jobs(jobs: &mut Vec<JobDraft>) {
     let mut seen = HashSet::new();
-    jobs.retain(|j| !j.title.trim().is_empty() && seen.insert((j.external_id.clone(), j.canonical_url.clone())));
+    jobs.retain(|j| seen.insert((j.external_id.clone(), j.canonical_url.clone())));
 }
 fn html_unescape_url(s: &str) -> String { s.replace("&amp;", "&").replace("\\u002F", "/").replace("\\/", "/") }
 
