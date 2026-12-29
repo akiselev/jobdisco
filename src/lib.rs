@@ -15,3 +15,4 @@ mod local_boards;
 mod public_boards;
 mod board_recipes;
 mod platform_boards;
+mod public_renderer;

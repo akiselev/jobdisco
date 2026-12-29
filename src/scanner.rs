@@ -142,7 +142,10 @@ impl Scanner {
             FetchMode::Session=>self.browser_page(url,true,expand).await,
             FetchMode::Auto=>{
                 let page=self.http_page(url).await?; let extraction=extract_page(&page.final_url,&page.html);
-                if extraction.needs_browser && self.cfg.public_only { bail!("JavaScript rendering required; public-only crawler permits HTTP only"); }
+                if extraction.needs_browser && self.cfg.public_only {
+                    if self.cfg.public_chrome { return crate::public_renderer::render(&self.http,&page.final_url).await; }
+                    bail!("JavaScript rendering required; isolated public Chrome not enabled");
+                }
                 if extraction.needs_browser { self.browser_page(url,false,expand).await.with_context(||format!("{url} needs a browser-rendered page; run `jobdisco browser setup` or set tenant mode=session")) } else { Ok(page) }
             }
         }

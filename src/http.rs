@@ -180,6 +180,12 @@ impl HttpFetcher {
         unreachable!()
     }
 
+    pub(crate) async fn render_resource(&self, url:&str) -> Result<HttpResponse> {
+        if !self.cfg.public_only { bail!("isolated renderer requires public-only HTTP"); }
+        validate_public_url(&Url::parse(url)?)?;
+        self.fetch(url, FetchOptions::html()).await
+    }
+
     pub async fn get_json(&self, url: &str) -> Result<serde_json::Value> {
         let response = self.get_text(url, FetchOptions::api()).await?;
         serde_json::from_str(&response.body).with_context(|| format!("decode JSON from {}", response.final_url))
