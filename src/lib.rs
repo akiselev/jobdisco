@@ -10,3 +10,5 @@ pub mod http;
 pub mod model;
 pub mod rpc;
 pub mod scanner;
+mod rippling;
+mod local_boards;

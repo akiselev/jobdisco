@@ -230,3 +230,14 @@ See `docs/ARCHITECTURE.md` and `docs/ATS_SURFACES.md` for the subsystem and adap
 ## Validation
 
 See `docs/VALIDATION.md` for packaging-time checks and the first local `cargo check`/test commands.
+
+### Guarded employer pages
+
+In public-only mode the generic scanner accepts structured JobPosting records
+with titles, HTTPS URLs and substantive descriptions. Unstructured navigation
+and page titles cannot create jobs. The public Rippling board reader checks
+that every listing fits on the first page (maximum 20), then verifies each
+public detail URL. Arrowhead Pharmaceuticals is scoped to the Pasadena office
+facet, and Luxima to job cards on the careers page. Both use the configured
+generic limit up to 30. Empty, incomplete and oversized snapshots fail before
+replacement. All requests go through the existing guarded HTTP fetcher.

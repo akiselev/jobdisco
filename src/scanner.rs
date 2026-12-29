@@ -52,6 +52,27 @@ impl Scanner {
         if let Some(jobs) = list_vendor_jobs(tenant, &self.http).await? {
             return Ok((jobs,0,"vendor-api".into()));
         }
+        use crate::local_boards;
+        let source = tenant.careers_url.trim_end_matches('/');
+        if matches!(source, local_boards::ARROW | local_boards::LUX) {
+            let board=self.http_page(&tenant.careers_url).await?;
+            let mut jobs=Vec::new();
+            for url in local_boards::links(source,&board.html,self.cfg.max_generic_jobs)? {
+                let page=self.http_page(&url).await?;
+                jobs.push(local_boards::detail(source,&url,&page.html)?);
+            }
+            return Ok((jobs,0,"http".into()));
+        }
+        if tenant.careers_url.starts_with("https://ats.rippling.com/") {
+            let board = self.http_page(&tenant.careers_url).await?;
+            let links = crate::rippling::links(&tenant.careers_url, &board.html, self.cfg.max_generic_jobs.min(20))?;
+            let mut jobs = Vec::new();
+            for link in links {
+                let page = self.http_page(&link).await?;
+                jobs.push(crate::rippling::detail(&link, &page.html)?);
+            }
+            return Ok((jobs, 0, "http".into()));
+        }
         self.generic_jobs(tenant).await
     }
 
@@ -141,7 +162,14 @@ impl Scanner {
             }
             let extraction=extract_page(&page.final_url,&page.html);
             for mut job in extraction.jobs { normalize_generic_job(&mut job,tenant); jobs.push(job); }
-            for link in extraction.job_links {
+            let jazz=Url::parse(&tenant.careers_url)?.host_str().is_some_and(|h|h.ends_with(".applytojob.com"));
+            let links=if jazz {
+                extraction.candidate_links.iter().filter(|url| Url::parse(url).is_ok_and(|u| {
+                    let parts=u.path().trim_matches('/').split('/').collect::<Vec<_>>();
+                    parts.len()==3 && parts[0]=="apply" && !parts[1].is_empty() && !parts[2].is_empty()
+                })).cloned().collect()
+            } else { extraction.job_links };
+            for link in links {
                 // External ATS links are registered as separate tenants below.
                 // Do not follow arbitrary off-origin links in a generic crawl.
                 if !same_host(&tenant.careers_url, &link) { continue; }
@@ -151,6 +179,8 @@ impl Scanner {
                 job_links.insert(link);
             }
             for next in extraction.next_links { if same_host(&tenant.careers_url,&next) && !seen_pages.contains(&next){queue.push_back(next);} }
+            // Guarded boards must not silently enroll unrelated tenants from navigation.
+            if self.cfg.public_only { continue; }
             for candidate in extraction.candidate_links {
                 if let Some(draft)=detect_tenant(&candidate,format!("page:{}",tenant.id)) { let key=format!("{}:{}",draft.ats,draft.tenant_key); if key!=format!("{}:{}",tenant.ats,tenant.tenant_key) && discovered.insert(key){let _=self.db.upsert_tenant(&draft)?;} }
             }
@@ -164,12 +194,20 @@ impl Scanner {
                 bail!("generic detail returned no successful response: {}", page.final_url);
             }
             let extraction=extract_page(&page.final_url,&page.html); let mut out=extraction.jobs;
-            if out.is_empty() { if let Some(job)=extract_detail_job(&page.final_url,&page.html) { out.push(job); } }
+            if out.is_empty() && Url::parse(&url)?.host_str().is_some_and(|h|h.ends_with(".applytojob.com")) {
+                out.push(crate::local_boards::jazz_detail(&url,&page.html)?);
+            }
+            if out.is_empty() && !scanner.cfg.public_only { if let Some(job)=extract_detail_job(&page.final_url,&page.html) { out.push(job); } }
             if out.is_empty() { bail!("generic detail did not yield a job: {}", page.final_url); }
             for j in &mut out{normalize_generic_job(j,&tenant);} Ok::<_,anyhow::Error>(out)
         }})).buffer_unordered(self.cfg.per_host_concurrency.max(1));
         let mut detail_failures=0usize; let mut detail_attempts=0usize;
         while let Some(result)=fetched.next().await{detail_attempts+=1;match result{Ok(mut found)=>jobs.append(&mut found),Err(_)=>detail_failures+=1}}
+        if self.cfg.public_only && jobs.iter().any(|j| j.title.trim().is_empty()
+            || j.description.split_whitespace().count()<20
+            || !Url::parse(&j.canonical_url).is_ok_and(|u| validate_public_url(&u).is_ok())) {
+            bail!("incomplete public JobPosting data; previous snapshot retained");
+        }
         dedup_generic(&mut jobs);
         ensure_generic_snapshot(detail_attempts, detail_failures, jobs.len(), self.cfg.max_generic_jobs)?;
         Ok((jobs,discovered.len(),transport))
