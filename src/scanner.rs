@@ -42,8 +42,9 @@ impl Scanner {
                 }
             }
             Err(error) => {
-                let _ = self.db.mark_scan_failure(&tenant.id, &error.to_string());
-                ScanResult { tenant_id:tenant.id,ats:tenant.ats,tenant_key:tenant.tenant_key,jobs_seen:0,jobs_changed:0,newly_discovered_tenants:0,transport:"error".into(),error:Some(error.to_string()) }
+                let diagnostic = format!("{error:#}");
+                let _ = self.db.mark_scan_failure(&tenant.id, &diagnostic);
+                ScanResult { tenant_id:tenant.id,ats:tenant.ats,tenant_key:tenant.tenant_key,jobs_seen:0,jobs_changed:0,newly_discovered_tenants:0,transport:"error".into(),error:Some(diagnostic) }
             }
         }
     }
@@ -51,6 +52,11 @@ impl Scanner {
     async fn scan_tenant_inner(&self, tenant: &Tenant) -> Result<(Vec<JobDraft>,usize,String)> {
         if let Some(jobs) = list_vendor_jobs(tenant, &self.http).await? {
             return Ok((jobs,0,"vendor-api".into()));
+        }
+        if let Some(jobs) = crate::public_boards::scan(
+            tenant, &self.http, self.cfg.max_generic_jobs, self.cfg.max_generic_pages
+        ).await? {
+            return Ok((jobs,0,"public-html".into()));
         }
         use crate::local_boards;
         let source = tenant.careers_url.trim_end_matches('/');

@@ -1,0 +1,218 @@
+{
+  "discovery_date": "2026-12-28",
+  "method": "CCDL bounded enumerate plus exact searches attempted, all yielded zero rows before time limit; independent public search and official ATS board/posting verification used instead",
+  "cc_index": "CC-MAIN-2026-51 (Dec 1–14, 2026)",
+  "cc_capture_verified": 0,
+  "commands": [
+    "timeout 35 ccdl --cache-dir /tmp/ccdl-la-20261228/cache --max-rps 1 --crawls latest-1 enumerate --match prefix --distinct --budget-records 250 --status 200 jobs.lever.co/",
+    "timeout 20 ccdl ... --crawls latest-1 search --match exact --newest --status 200 jobs.lever.co/wattpad",
+    "timeout 60 ccdl ... --crawls latest-1 search --match exact --newest --status 200 job-boards.greenhouse.io/divergent",
+    "timeout 30 ccdl ... --crawls latest-1 search --match exact --newest --status 200 jobs.lever.co/circadiahealth"
+  ],
+  "blockers": [
+    "Latest index collinfo.json reachable; exact CDX request stalled with curl exit 28 after 12 seconds and no response bytes.",
+    "Read-only existing ccdl cache examined for ATS capture rows; zero found.",
+    "Ashby existing Jobs adapter blocked by robots access; do not work around. Others supported in principle; actual guarded live application scan not performed."
+  ],
+  "existing_database_count": 113,
+  "candidates": [
+    {
+      "company": "Divergent",
+      "location": "Torrance",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/divergent",
+      "evidence": "Board shows CAE, robotics, C++ and full-stack roles; today",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "First Resonance",
+      "location": "El Segundo",
+      "ats": "ashby",
+      "url": "https://jobs.ashbyhq.com/first-resonance",
+      "evidence": "https://jobs.ashbyhq.com/first-resonance/12e73d8b-52ac-41bf-b8d8-e63d6a314dd7/ – manufacturing OS senior AI engineer; yesterday",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "needs_adapter"
+    },
+    {
+      "company": "Hadrian Automation",
+      "location": "Torrance",
+      "ats": "ashby",
+      "url": "https://jobs.ashbyhq.com/hadrian-automation",
+      "evidence": "https://jobs.ashbyhq.com/hadrian-automation/68286f52-3ea7-412e-a85f-04ab21c91994 – full-stack software in manufacturing; two days ago",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "needs_adapter"
+    },
+    {
+      "company": "Helicon",
+      "location": "Torrance",
+      "ats": "ashby",
+      "url": "https://jobs.ashbyhq.com/helicon",
+      "evidence": "https://jobs.ashbyhq.com/helicon/5b18a560-c378-4ec3-9870-470a0881eb17 – CAD/simulation; today",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "needs_adapter"
+    },
+    {
+      "company": "Serve Robotics",
+      "location": "West Hollywood",
+      "ats": "ashby",
+      "url": "https://jobs.ashbyhq.com/serverobotics",
+      "evidence": "https://jobs.ashbyhq.com/serverobotics/28bbd767-93f5-4df1-8917-ca3cc339041b – field development test associate; last month; board today",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "needs_adapter"
+    },
+    {
+      "company": "Sorting Robotics",
+      "location": "Los Angeles",
+      "ats": "workable",
+      "url": "https://apply.workable.com/sorting-robotics",
+      "evidence": "https://apply.workable.com/sorting-robotics/j/896F1828F1 – robotics software engineer; board today",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "WEBTOON Entertainment",
+      "location": "El Segundo/Los Angeles",
+      "ats": "lever",
+      "url": "https://jobs.lever.co/wattpad",
+      "evidence": "Board indexed today; https://jobs.lever.co/wattpad/bab80bfa-e42a-4da8-ab24-d474b2df372d – production coordinator, El Segundo",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "attn:",
+      "location": "Los Angeles",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/attn",
+      "evidence": "Board today; post production and measurement roles",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "BYD North America",
+      "location": "Pasadena",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/byd",
+      "evidence": "Board today: Business Systems Analyst in Pasadena, ESS roles",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Cover",
+      "location": "Pasadena",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/coverai",
+      "evidence": "Board 6 days ago: software engineer in Pasadena; prefabricated buildings",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "SPT Labtech",
+      "location": "Covina",
+      "ats": "workable",
+      "url": "https://apply.workable.com/spt-labtech",
+      "evidence": "Board yesterday, lab automation manufacturing/testing and electro-mechanical technician",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Circadia Health",
+      "location": "El Segundo",
+      "ats": "lever",
+      "url": "https://jobs.lever.co/circadiahealth",
+      "evidence": "https://circadiahealth.com/careers – HQ office address; https://jobs.lever.co/circadiahealth/04f47dbf-2dd1-413f-bc44-19a3c28a2a7a",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Salient Motion",
+      "location": "Torrance (verify location per role)",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/salientmotion",
+      "evidence": "Board 2 days ago; https://job-boards.greenhouse.io/salientmotion/jobs/5459241008 – software engineer",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Re:Build Manufacturing",
+      "location": "LA/Long Beach",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/rebuildmanufacturing",
+      "evidence": "Board today; official https://rebuildmanufacturing.com/careers/all-openings/ lists LA/Long Beach talent network",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "American Public Media Group",
+      "location": "Pasadena/Los Angeles",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/americanpublicmediagroup",
+      "evidence": "Board yesterday, Pasadena and LA openings; LAist public media",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Tubi",
+      "location": "Los Angeles",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/tubitv",
+      "evidence": "Board today shows LA data science/ML roles",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Xsolla",
+      "location": "Los Angeles HQ; role location varies",
+      "ats": "lever",
+      "url": "https://jobs.lever.co/xsolla",
+      "evidence": "https://jobs.lever.co/xsolla/c2cf774d-e285-480b-96a3-3f133a243eff – official posting yesterday; company HQ LA",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    },
+    {
+      "company": "Wild Card Creative Group",
+      "location": "Los Angeles area; verify per-role",
+      "ats": "greenhouse",
+      "url": "https://job-boards.greenhouse.io/wildcardcreativegroup",
+      "evidence": "Board today; direct source verified, open positions must be checked individually",
+      "cc_capture": null,
+      "verification_date": "2026-12-28",
+      "verification": "official ATS via web index; no vacancy or degree-eligibility guarantee",
+      "status": "pending_discovery"
+    }
+  ]
+}

@@ -51,3 +51,54 @@ jobdisco tenant scan generic:terray-rippling
 Do not automatically register manual-only rows; treat as leads for human review, with no assumption of openings. Test each unsupported ATS family before marking coverage complete (Paycom and Rippling in particular). Browser-dependent pages can use existing `browser setup` and ordinary authorized rendering only; do not solve challenges or sign in for public job listing discovery. A scan that cannot establish complete pagination should report an incomplete scan rather than deactivate old jobs. No credentials, applicant details, job application actions, or outreach are included.
 
 See [ATS polling contracts](../docs/ATS_SURFACES.md) and [README](../README.md) for details.
+
+## Employer-first discovery, December 28, 2026
+
+The goal is to discover companies before jobs, including small employers without
+an ATS, rather than make another aggregator. Two independent research outputs:
+
+- `la-employer-discovery-20261228.jsonl`: 56 directory-linked employer domains
+  (44 ordinary website GETs returned 200, 6 returned 403, 1 returned 406 and 5
+  failed transport). Distinct URLs, not necessarily unique or new companies
+  relative to the existing corpus. Unknown openings and ATS status are retained
+  as unknown, including firms whose current local office needs checking.
+- `la-ats-discovery-20261228.json`: 18 public ATS leads reviewed against the
+  current Jobs source list. CCDL index metadata was reachable but the
+  bounded enumeration and exact index queries timed out; zero Common Crawl
+  captures verified. The leads came from independent public web search, not
+  Common Crawl. A board URL is not a successful live scan.
+
+Prioritize independent sources in this order:
+
+| Source | Inputs/signals | Caveat |
+|---|---|---|
+| [IATSE Local 44 signatory shops](https://local44.org/signatory-shops) | Film fabrication, props, animatronics, shop location, employer website | Direct niche leads; many no ATS |
+| [Caltech-linked startups](https://local.caltech.edu/economic-impact/local-startups) | Engineering and biotech firms, website, technology | Confirm current local office |
+| [SoCal Manufacturers Group](https://thescmg.com/southern-california-manufacturers/) | Manufacturers, location, website, capabilities, certification | Membership sample |
+| [Pasadena Chamber](https://www.pasadena-chamber.org/directory) | Member names, business categories, address, website | Membership sample |
+| [Pasadena BioCollaborative](https://pasadenabiosci.org/companies/) | Biotech tenants and graduates | Validate status |
+| [SBA SBIR/STTR](https://www.sbir.gov/data-resources) | Company URL, ZIP, UEI, award history; bulk CSV | API under maintenance; recent funding is a lead, not hiring |
+| [LA active business dataset](https://data.lacity.org/Administration-Finance/Listing-of-Active-Businesses/6rrh-rzua) | Public business identity, NAICS, commercial location | API count 647,214 location records; 25,147 in selected technical prefixes; no websites, not distinct employers |
+| [Pasadena business licenses](https://www.cityofpasadena.net/finance/licenses/business-licenses/) | DBA, commercial city/ZIP, business type and application date | XLSX normal request 403; use available official PDF; drop owner/mailing fields |
+| [FDA device registrants](https://open.fda.gov/apis/device/registrationlisting/) | Device establishment, physical manufacturing site; weekly public bulk files | Distinguish actual manufacturer from importer |
+| [CMS clinical labs](https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-clinical-laboratories) | Lab site, certificate and capabilities | Filter clinical-office noise |
+| [LA County procurement](https://camisvr.co.la.ca.us/LACoBids/) | Commodity-specific vendors and closed awards | Bulk schema not verified |
+| [California DGS certified firms](https://www.dgs.ca.gov/PD/Services/Page-Content/Procurement-Division-Services-List-Folder/Search-For-State-Certified-Small-And-Diverse-Businesses) | Small engineering/service suppliers | Use public search/export |
+| [USAspending API](https://api.usaspending.gov/docs/endpoints) | Recent award, recipient UEI, NAICS, location | Distinguish recipient address and performance site |
+| [OpenStreetMap data extracts](https://wiki.openstreetmap.org/wiki/Databases_and_data_access_APIs) | Physical office/industrial POI, optional website | Offline regional PBF and ODbL; no bulk public geocoding |
+
+For LA active businesses the verified Socrata query used the
+`6rrh-rzua.json` endpoint with `$select=count(*) as n` and
+`$where=council_district > 0 AND (naics like '5415%' OR naics like '5413%' OR
+naics like '5417%' OR naics like '334%' OR naics like '333%' OR naics like
+'3391%' OR naics like '512%' OR naics like '6215%')`.
+
+Keep a separate employer discovery queue: source identifier and provenance,
+company name/current site, commercial location, industry, discovery timestamp,
+candidate website and verification status. Deduplicate using registrant ID,
+official domain, name/location, and parent/subsidiary relationships rather than
+blindly merging business names. Agents resolve official career pages and ATS
+board identifiers, then hand validated URLs to the existing bounded crawler.
+If a small business has no ATS, retain its official career or company site
+for human review; never fabricate a vacancy. Avoid personal contact/owner
+information in bulk corpora. No external outreach or application actions.

@@ -278,8 +278,8 @@ impl HttpFetcher {
                     let retry_after = parse_retry_after(headers.get(RETRY_AFTER));
                     let retryable = matches!(status, StatusCode::TOO_MANY_REQUESTS | StatusCode::BAD_GATEWAY | StatusCode::SERVICE_UNAVAILABLE | StatusCode::GATEWAY_TIMEOUT);
                     last_error = format!("HTTP {} for {url}", status.as_u16());
-                    if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::FORBIDDEN {
-                        self.db.record_host_failure(&host, Some(status.as_u16()), &last_error, retry_after)?;
+                    if let Some(delay) = access_backoff(status, retry_after) {
+                        self.db.record_host_failure(&host, Some(status.as_u16()), &last_error, Some(delay))?;
                     }
                     if !retryable || attempt == 3 || status == StatusCode::TOO_MANY_REQUESTS { bail!(last_error); }
                     tokio::time::sleep(retry_after.unwrap_or_else(|| Duration::from_millis(500 * 2_u64.pow(attempt)))).await;
@@ -325,8 +325,8 @@ impl HttpFetcher {
         if status == StatusCode::NOT_FOUND || status == StatusCode::GONE {
             return Ok(None);
         }
-        if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::FORBIDDEN {
-            self.db.record_host_failure(host, Some(status.as_u16()), "robots.txt denied access", parse_retry_after(headers.get(RETRY_AFTER)))?;
+        if let Some(delay) = access_backoff(status, parse_retry_after(headers.get(RETRY_AFTER))) {
+            self.db.record_host_failure(host, Some(status.as_u16()), "robots.txt denied access", Some(delay))?;
         }
         // In public-only mode even a robots redirect is not followed:
         // require a direct policy or explicit 404/410 before fetching.
@@ -370,6 +370,17 @@ async fn read_bounded_body(mut response: reqwest::Response) -> Result<String> {
     Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
+// An explicit authentication or denial response is not a transport failure.
+// Respect server Retry-After and prevent a burst of other tenants on the same
+// host from retrying the access decision immediately.
+fn access_backoff(status: StatusCode, retry_after: Option<Duration>) -> Option<Duration> {
+    let floor = match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Duration::from_secs(15 * 60),
+        StatusCode::TOO_MANY_REQUESTS => Duration::from_secs(5 * 60),
+        _ => return None,
+    };
+    Some(retry_after.unwrap_or_default().max(floor))
+}
 fn parse_retry_after(value: Option<&HeaderValue>) -> Option<Duration> {
     let text = value?.to_str().ok()?.trim();
     if let Ok(seconds) = text.parse::<u64>() { return Some(Duration::from_secs(seconds.min(24 * 3600))); }
@@ -471,6 +482,23 @@ mod tests {
             headers.insert(reqwest::header::LOCATION, value.parse().unwrap());
             assert!(public_redirect_target(&current, &headers).is_ok(), "{value}");
         }
+    }
+
+    #[test]
+    fn explicit_access_decisions_back_off() {
+        use super::{access_backoff, Duration, StatusCode};
+        assert_eq!(
+            access_backoff(StatusCode::UNAUTHORIZED, None),
+            Some(Duration::from_secs(900))
+        );
+        assert_eq!(
+            access_backoff(
+                StatusCode::TOO_MANY_REQUESTS,
+                Some(Duration::from_secs(1200))
+            ),
+            Some(Duration::from_secs(1200))
+        );
+        assert_eq!(access_backoff(StatusCode::OK, None), None);
     }
 
     #[test]

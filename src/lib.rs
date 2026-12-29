@@ -12,3 +12,4 @@ pub mod rpc;
 pub mod scanner;
 mod rippling;
 mod local_boards;
+mod public_boards;
