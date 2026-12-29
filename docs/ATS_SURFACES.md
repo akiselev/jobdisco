@@ -218,3 +218,42 @@ Observed December 28: Astrolab 40, Votaw/Vaylent 31, Bastion 51 (one
 general applicant submission excluded). All three complete snapshots
 were stored in the isolated database. These include non-LA openings and
 are not counts of suitable jobs.
+
+## BambooHR and currently unavailable ATS families (December 28)
+
+BambooHR's employer-specific public career UI calls `/careers/list` and
+`/careers/<numeric ID>/detail`. These are frontend data routes, not a
+documented employer integration API. The adapter independently verifies
+the public board and JSON list, requires `meta.totalCount` to match every
+row, rejects duplicate IDs and oversized snapshots, and requires each
+detail to be explicitly Open with matching same-origin share URL and
+title. It reads only the jobOpening record and never retains application
+formFields. Detail location, department, date, compensation and full text
+are used when present. Remote type 1 is read as remote; other unknown
+values are not silently called onsite. No session cookies, credentials
+or browser required. The default shared jobdisco wire type remains generic,
+with a specific BambooHR discovery marker.
+
+Observed complete isolated production Scanner snapshots:
+Zenlayer 20 (Diamond Bar/Los Angeles and other locations), U10 Mathnasium
+3 (used as a second independent board, not a claim of software fit).
+`cargo test --locked live_bamboohr_boards -- --ignored --nocapture`
+reproduces the guarded test.
+
+iCIMS: [official incident status](https://icimsstatuspage.statuspage.io/)
+December 28 6pm ET confirms an unauthorized-access security incident and
+company systems offline since December 17. The planned earliest December 29
+restoration has been canceled; recovery will be in waves after independent
+security validation. DNS for E2, Kyocera, Concentra and BrightSpring portal
+hosts failed during this pass. This is an outage, not evidence of zero jobs.
+The [employer-facing API](https://developer-community.icims.com/applications/applicant-tracking/job-portal)
+is a separate authorized integration; wait for public career portals to
+recover before implementing and validating their HTML listing pagination.
+
+ADP Workforce Now: the public career-center UI URL located in search was
+not accessed because the host robots.txt returned a redirect to a login
+page. The [ADP job requisitions integration API](https://marketplace-cdn.adp.com/dev-portal/pdf/Job_Requisitions_API_Guide_for_ADP_Workforce_Now)
+is not evidence of public unauthenticated access. No public adapter was
+verified. Do not switch identities, browser sessions or endpoints to evade
+an explicit access decision. The employer's own alternative recruiting
+page can be considered independently if public and permitted.

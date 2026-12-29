@@ -93,10 +93,25 @@ fn applicant_id(u: &Url) -> Option<&str> {
     let id = u.path().strip_prefix("/iframe/")?.strip_suffix(".html")?;
     (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
 }
+fn bamboo_id(u: &Url) -> Option<&str> {
+    if !known_host(u, ".bamboohr.com") {
+        return None;
+    }
+    let id = u.path().strip_prefix("/careers/")?;
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
 /// Discover only public, explicit board shapes. A Paylocity job detail cannot
 /// identify a tenant from its numeric ID; extract its View All Jobs link first.
 pub(crate) fn detect(u: &Url) -> Option<(&'static str, String, String)> {
     let host = u.host_str()?;
+    if known_host(u, ".bamboohr.com")
+        && host != "www.bamboohr.com"
+        && (matches!(u.path(), "/careers" | "/careers/" | "/jobs" | "/jobs/")
+            || bamboo_id(u).is_some())
+    {
+        return Some(("bamboohr", host.into(), format!("https://{host}/careers")));
+    }
+
     if known_host(u, ".pinpointhq.com")
         && (matches!(u.path(), "/" | "/jobs" | "/en" | "/en/jobs") || pinpoint_posting(u).is_some())
     {
@@ -448,6 +463,118 @@ fn applicant_detail(row: &ApplicantRow, html: &str) -> Result<JobDraft> {
     })
 }
 
+#[derive(Debug, Clone)]
+struct BambooRow {
+    id: String,
+    title: String,
+    location_type: Option<String>,
+    remote: Option<bool>,
+}
+fn bamboo_rows(json: &str, limit: usize) -> Result<Vec<BambooRow>> {
+    let body: Value = serde_json::from_str(json)?;
+    let rows = body
+        .get("result")
+        .and_then(Value::as_array)
+        .context("missing BambooHR public result array")?;
+    let count = body
+        .pointer("/meta/totalCount")
+        .and_then(Value::as_u64)
+        .context("missing BambooHR totalCount")?;
+    ensure!(
+        count as usize == rows.len() && !rows.is_empty() && rows.len() <= limit.min(100),
+        "incomplete, empty or oversized BambooHR snapshot"
+    );
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    for r in rows {
+        let id = value(r, "id").context("missing BambooHR posting ID")?;
+        ensure!(
+            id.bytes().all(|b| b.is_ascii_digit()) && seen.insert(id.clone()),
+            "invalid or duplicate BambooHR ID"
+        );
+        out.push(BambooRow {
+            id,
+            title: value(r, "jobOpeningName").context("missing job title")?,
+            location_type: value(r, "locationType"),
+            remote: r.get("isRemote").and_then(Value::as_bool),
+        });
+    }
+    Ok(out)
+}
+fn bamboo_location(v: &Value) -> Option<String> {
+    let parts = ["city", "state", "province", "addressCountry", "country"]
+        .into_iter()
+        .filter_map(|k| value(v, k))
+        .filter(|s| s != "--")
+        .collect::<Vec<_>>();
+    let mut unique = Vec::new();
+    for p in parts {
+        if !unique.contains(&p) {
+            unique.push(p)
+        }
+    }
+    (!unique.is_empty()).then(|| unique.join(", "))
+}
+fn bamboo_detail(board: &Url, row: &BambooRow, body: &str, company: &str) -> Result<JobDraft> {
+    let data: Value = serde_json::from_str(body)?;
+    // The same public response also carries application field definitions.
+    // Read only the advertised jobOpening object; never retain formFields.
+    let posting = data
+        .pointer("/result/jobOpening")
+        .context("missing BambooHR jobOpening")?;
+    let status = value(posting, "jobOpeningStatus").context("missing posting status")?;
+    ensure!(
+        status.eq_ignore_ascii_case("open"),
+        "posting is not explicitly open"
+    );
+    let share = same_origin(
+        board,
+        &value(posting, "jobOpeningShareUrl").context("missing public posting URL")?,
+    )?;
+    ensure!(
+        bamboo_id(&share) == Some(row.id.as_str())
+            && share.query().is_none()
+            && share.fragment().is_none(),
+        "BambooHR detail/share identity mismatch"
+    );
+    let title = value(posting, "jobOpeningName").context("missing detail title")?;
+    ensure!(title == row.title, "BambooHR listing/detail title mismatch");
+    let description =
+        strip_html(&value(posting, "description").context("missing job description")?);
+    ensure!(
+        description.split_whitespace().count() >= 40,
+        "incomplete BambooHR description"
+    );
+    let location_type = value(posting, "locationType").or_else(|| row.location_type.clone());
+    let loc = posting.get("location").and_then(bamboo_location);
+    let remote_loc = posting.get("atsLocation").and_then(bamboo_location);
+    // Do not turn unknown/hybrid into onsite. Type 1 is the public-board
+    // remote location shape; prefer its stated geographic eligibility area.
+    let remote = row
+        .remote
+        .or_else(|| (location_type.as_deref() == Some("1")).then_some(true));
+    let location = if remote == Some(true) {
+        remote_loc.or(loc)
+    } else {
+        loc.or(remote_loc)
+    };
+    Ok(JobDraft {
+        external_id: row.id.clone(),
+        canonical_url: share.to_string(),
+        apply_url: share.to_string(),
+        company: company.into(),
+        title,
+        description,
+        location,
+        remote,
+        department: value(posting, "departmentLabel"),
+        employment_type: value(posting, "employmentStatusLabel"),
+        compensation: value(posting, "compensation"),
+        published_at: value(posting, "datePosted"),
+        raw: serde_json::json!({"extractor":"bamboohr_public_board","location_type":location_type}),
+    })
+}
+
 pub async fn scan(
     tenant: &Tenant,
     http: &HttpFetcher,
@@ -458,7 +585,10 @@ pub async fn scan(
         return Ok(None);
     };
     // Never expand a registered individual posting into a full employer crawl.
-    if pinpoint_posting(&requested).is_some() || applicant_id(&requested).is_some() {
+    if pinpoint_posting(&requested).is_some()
+        || applicant_id(&requested).is_some()
+        || bamboo_id(&requested).is_some()
+    {
         return Ok(None);
     }
     ensure!(
@@ -468,6 +598,20 @@ pub async fn scan(
     let board = Url::parse(&canonical)?;
     let html = get(http, &board, false).await?;
     match surface {
+        "bamboohr" => {
+            let list = board.join("/careers/list")?;
+            let rows = bamboo_rows(&get(http, &list, true).await?, limit)?;
+            let company = tenant.company_name.as_deref().unwrap_or(&tenant.tenant_key);
+            let mut jobs = Vec::new();
+            for row in rows {
+                let detail = board.join(&format!("/careers/{}/detail", row.id))?;
+                jobs.push(
+                    bamboo_detail(&board, &row, &get(http, &detail, true).await?, company)
+                        .with_context(|| format!("detail {detail}"))?,
+                );
+            }
+            Ok(Some(jobs))
+        }
         "pinpoint" => {
             let feed = pinpoint_feed(&board, &html)?;
             let company = tenant.company_name.as_deref().unwrap_or(&tenant.tenant_key);
@@ -645,4 +789,109 @@ async fn live_platform_boards() {
         }
     }
     assert_eq!(failures, 0, "live platform scan failed");
+}
+
+#[cfg(test)]
+#[test]
+fn bamboo_count_and_share_identity() {
+    let board = Url::parse("https://acme.bamboohr.com/careers").unwrap();
+    let list = r#"{"meta":{"totalCount":1},"result":[{"id":"42","jobOpeningName":"Engineer","locationType":"1"}]}"#;
+    let rows = bamboo_rows(list, 10).unwrap();
+    assert!(bamboo_rows(&list.replace("\"totalCount\":1", "\"totalCount\":2"), 10).is_err());
+    let detail = serde_json::json!({"result":{"jobOpening":{"jobOpeningShareUrl":"https://acme.bamboohr.com/careers/42","jobOpeningName":"Engineer","jobOpeningStatus":"Open","description":"word ".repeat(45),"location":{"city":null},"atsLocation":{"country":"United States","state":"California"}},"formFields":{"sensitive":"do not retain"}}});
+    let j = bamboo_detail(&board, &rows[0], &detail.to_string(), "Acme").unwrap();
+    assert_eq!(j.external_id, "42");
+    assert_eq!(j.location.as_deref(), Some("California, United States"));
+    assert_eq!(j.remote, Some(true));
+    assert!(!j.raw.to_string().contains("formFields"));
+    assert!(bamboo_detail(
+        &board,
+        &rows[0],
+        &detail.to_string().replace("/42", "/43"),
+        "Acme"
+    )
+    .is_err());
+    assert!(bamboo_detail(
+        &board,
+        &rows[0],
+        &detail.to_string().replace("\"Open\"", "\"Closed\""),
+        "Acme"
+    )
+    .is_err());
+}
+
+#[cfg(test)]
+#[tokio::test]
+#[ignore = "live public BambooHR boards"]
+async fn live_bamboohr_boards() {
+    use crate::{
+        browser::BrowserPool,
+        config::{AppPaths, RuntimeConfig},
+        db::Db,
+        model::{AtsKind, FetchMode, TenantDraft},
+        scanner::Scanner,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let p = root.path();
+    let paths = AppPaths {
+        data_dir: p.into(),
+        cache_dir: p.join("cache"),
+        config_dir: p.join("config"),
+        db_path: p.join("test.sqlite"),
+        browser_runtime_dir: p.join("browser"),
+        chrome_profile_dir: p.join("profile"),
+    };
+    let db = Db::open(&paths.db_path).unwrap();
+    let mut cfg = RuntimeConfig::load();
+    cfg.public_only = true;
+    cfg.scheduler_enabled = false;
+    cfg.global_concurrency = 2;
+    cfg.per_host_concurrency = 1;
+    cfg.min_host_delay = std::time::Duration::from_secs(1);
+    cfg.max_generic_jobs = 100;
+    let http = HttpFetcher::new(db.clone(), cfg.clone()).unwrap();
+    let browser = BrowserPool::new(paths, db.clone(), 1).unwrap();
+    let scanner = Scanner::new(db.clone(), http, browser, cfg);
+    let mut tasks = Vec::new();
+    for (key, url, company) in [
+        (
+            "zenlayer-test",
+            "https://zenlayer.bamboohr.com/careers",
+            "Zenlayer",
+        ),
+        (
+            "u10-test",
+            "https://u10.bamboohr.com/careers",
+            "Mathnasium U10",
+        ),
+    ] {
+        let tenant = db
+            .upsert_tenant(&TenantDraft {
+                ats: AtsKind::Generic,
+                tenant_key: key.into(),
+                careers_url: url.into(),
+                company_name: Some(company.into()),
+                company_domain: None,
+                discovered_from: "live-bamboo-test".into(),
+                fetch_mode: FetchMode::Http,
+                metadata: Value::Null,
+            })
+            .unwrap();
+        let scanner = scanner.clone();
+        tasks.push(tokio::spawn(
+            async move { scanner.scan_tenant(tenant).await },
+        ));
+    }
+    let mut failures = 0;
+    for t in tasks {
+        let r = t.await.unwrap();
+        eprintln!(
+            "{}: {} jobs, {} changed, {:?}; {:?}",
+            r.tenant_key, r.jobs_seen, r.jobs_changed, r.transport, r.error
+        );
+        if r.error.is_some() || r.jobs_seen == 0 {
+            failures += 1;
+        }
+    }
+    assert_eq!(failures, 0, "live BambooHR scan failed");
 }
