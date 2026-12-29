@@ -31,6 +31,9 @@ const FAMILIES: &[Family] = &[
     Family{name:"workday",pattern:"myworkdayjobs.com",kind:Match::Domain},
     Family{name:"breezy",pattern:"breezy.hr",kind:Match::Domain},
     Family{name:"jazzhr",pattern:"applytojob.com",kind:Match::Domain},
+    Family{name:"pinpoint",pattern:"pinpointhq.com",kind:Match::Domain},
+    Family{name:"paylocity",pattern:"recruiting.paylocity.com",kind:Match::Host},
+    Family{name:"applicantpro",pattern:"applicantpro.com",kind:Match::Domain},
 ];
 
 pub async fn scan(db: &Db, selector: &str, limit_per_family: usize, bulk: bool, user_agent: &str, only: &[String]) -> Result<CommonCrawlReport> {

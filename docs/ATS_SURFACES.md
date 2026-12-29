@@ -162,3 +162,59 @@ SmartRecruiters' official [public Posting API](https://developers.smartrecruiter
 is documented, but its robots.txt disallows ordinary crawlers; the hosted
 career-board robots response was a redirect, which the guarded fetcher does
 not follow for policy. API coverage was not enabled or claimed.
+
+## Pinpoint, Paylocity, ApplicantPro iframe
+
+These adapters retain the `generic` wire type and carry a separate recognized
+surface marker, so existing Jobs source registration can remain compatible.
+
+- **Pinpoint** (`<tenant>.pinpointhq.com/`): read the server-rendered
+  `External::Jobs` public component JSON, require its advertised
+  `/postings.json` URL, explicit disabled pagination and null page size. The
+  feed supplies title, UUID-based public posting URL, description,
+  responsibilities, qualifications, benefits, location and workplace type.
+  Publish compensation only when the feed marks it visible. Retain only
+  selected job fields, not hiring-manager, configuration or internal metadata.
+  Unknown/paginated envelopes fail; the listing URL is the manual application
+  destination when the feed does not explicitly advertise a form link.
+- **Paylocity** (`recruiting.paylocity.com/Recruiting/Jobs/All/<UUID>`):
+  parse the public `window.pageData` JSON bootstrap without evaluating JS.
+  Require `ShowInternal=false` and each `IsInternal=false`. The job ID
+  identifies the standard public detail route; fetch it and require an
+  explicit link back to the requested parent board plus matching title and
+  role-specific apply link. Use the actual visible employer and location,
+  not the parent company's name or mailing address in JSON-LD (these can
+  differ substantially when a holding company lists subsidiaries).
+  An individual Paylocity detail URL does **not** identify the company UUID;
+  discover the actual board links before registering. Closed, redirected,
+  missing or ambiguous details fail the snapshot.
+- **ApplicantPro public iframe** (`<tenant>.applicantpro.com/iframe/`):
+  extract the explicitly advertised iframe's role links, verify path IDs,
+  title and location on each detail, and only ingest the posting description
+  scope. Explicit general-applicant pools are not vacancies. Application is
+  usually an inline form, so the detail page remains the manual destination.
+  The ordinary `/jobs/` listing is not automatically mapped to an iframe:
+  inspect a publicly advertised iframe independently, or retain as an
+  unsupported dynamic board.
+
+The new public JSON fetch uses the existing guarded HTTP path with robots
+enabled. Each board is bounded to the configured generic job cap (and at
+most 100), refuses incomplete data and never replaces a prior successful
+snapshot with an uncertain one. No separate application endpoints are requested or submitted.
+
+Initial discovery also probed BambooHR (Zenlayer: normal public JS shell,
+no validated public posting feed), iCIMS (E2 and Kyocera host DNS failed on
+the test machine), and Applied Composites' employer careers site (robots 403;
+no ADP capture verified). Treat those as pending research, not supported
+or verified empty. A normal Paylocity detail for two older indexed results
+redirected to JobNotFound, reinforcing that search-index results are
+not current vacancy proof.
+
+Run `cargo test --locked live_platform_boards -- --ignored --nocapture` for
+isolated production Scanner verification using explicit public hosts, one
+same-host request per second or slower, and an empty temporary database.
+
+Observed December 28: Astrolab 40, Votaw/Vaylent 31, Bastion 51 (one
+general applicant submission excluded). All three complete snapshots
+were stored in the isolated database. These include non-LA openings and
+are not counts of suitable jobs.

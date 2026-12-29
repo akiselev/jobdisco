@@ -52,6 +52,9 @@ pub fn detect_tenant(value: &str, source: impl Into<String>) -> Option<TenantDra
     if let Some((surface, board)) = crate::board_recipes::hosted_board(&url) {
         return Some(make(AtsKind::Generic, host.clone(), board, serde_json::json!({"surface":surface})));
     }
+    if let Some((surface, key, board)) = crate::platform_boards::detect(&url) {
+        return Some(make(AtsKind::Generic, key, board, serde_json::json!({"surface":surface})));
+    }
     if host.ends_with(".myworkdayjobs.com") {
         // Workday boards live under a site path (e.g. /Lateral-US); the bare
         // host returns 406. URLs are <host>/<site> or <host>/<locale>/<site>,

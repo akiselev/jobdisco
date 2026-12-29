@@ -61,6 +61,9 @@ impl Scanner {
         if let Some(jobs) = crate::board_recipes::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {
             return Ok((jobs,0,"public-html".into()));
         }
+        if let Some(jobs) = crate::platform_boards::scan(tenant,&self.http,self.cfg.max_generic_jobs).await? {
+            return Ok((jobs,0,"public-html".into()));
+        }
         use crate::local_boards;
         let source = tenant.careers_url.trim_end_matches('/');
         if matches!(source, local_boards::ARROW | local_boards::LUX) {

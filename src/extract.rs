@@ -55,7 +55,7 @@ pub fn extract_page(base_url: &str, html: &str) -> PageExtraction {
         }
     }
     // ATS links can also live in script/config blobs rather than anchors.
-    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|breezy\.hr|applytojob\.com)[^\s\"'<>\\]*"#).unwrap();
+    let ats_url = Regex::new(r#"https?://[^\s\"'<>\\]+(?:greenhouse\.io|lever\.co|ashbyhq\.com|recruitee\.com|personio\.de|teamtailor\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|breezy\.hr|applytojob\.com|pinpointhq\.com|paylocity\.com|applicantpro\.com)[^\s\"'<>\\]*"#).unwrap();
     for m in ats_url.find_iter(html) { candidate_links.insert(html_unescape_url(m.as_str())); }
 
     out.job_links = job_links.into_iter().collect();

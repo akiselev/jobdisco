@@ -305,3 +305,22 @@ fn microdata_custom_board_with_external_application() {
     // No schema or explicit scoped description: do not turn navigation into an opening.
     assert!(extract_page(page,"<h1>Careers</h1><form><button>Apply</button></form>").jobs.is_empty());
 }
+
+#[test]
+fn public_platform_tenant_discovery_uses_actual_board_identity() {
+    let d=detect_tenant("https://astrolab.pinpointhq.com/en/postings/50b8f7d7-891b-42dd-82a3-8879328d46dc","test").unwrap();
+    assert_eq!(d.careers_url,"https://astrolab.pinpointhq.com/");
+    assert_eq!(d.metadata["surface"],"pinpoint");
+    let d=detect_tenant("https://recruiting.paylocity.com/recruiting/jobs/All/97018aeb-2740-4480-b511-306af87c33c1/Votaw","test").unwrap();
+    assert_eq!(d.tenant_key,"paylocity-97018aeb-2740-4480-b511-306af87c33c1");
+    assert_eq!(d.careers_url,"https://recruiting.paylocity.com/Recruiting/Jobs/All/97018aeb-2740-4480-b511-306af87c33c1");
+    assert!(detect_tenant("https://recruiting.paylocity.com/Recruiting/Jobs/Details/123","test").is_none());
+    let d=detect_tenant("https://acme.applicantpro.com/iframe/123.html","test").unwrap();
+    assert_eq!(d.careers_url,"https://acme.applicantpro.com/iframe/");
+    assert!(detect_tenant("https://acme.applicantpro.com/admin/","test").is_none());
+    // A job detail on a shared host cannot identify the employer from the
+    // number alone; discovery uses its explicit board href.
+    let ex=extract_page("https://recruiting.paylocity.com/Recruiting/Jobs/Details/123",
+        r#"<a href="/Recruiting/Jobs/All/97018aeb-2740-4480-b511-306af87c33c1">All Jobs</a>"#);
+    assert!(ex.candidate_links.iter().any(|u|detect_tenant(u,"test").is_some()));
+}
