@@ -384,3 +384,11 @@ A complete live test is pending and respects ACCO robots Crawl-delay: 10s
 `cargo test --locked live_acco_pasadena -- --ignored --nocapture` in isolation
 only when appropriate. Do not register overlapping full Oracle and this
 Pasadena search as interchangeable boards.
+
+Second isolated live attempt stopped at a multi-location detail with
+`Available Locations:` and a visible `.job-location-list` instead of
+the single `.num` location. The pilot now verifies exact matching complete
+location sets (including Pasadena) against the listing tooltip; the
+captured 22-location Supervisor Virtual Construction detail 6844 and
+single-location DevOps detail both pass offline. A full subsequent live
+snapshot remains pending at this commit.

@@ -192,12 +192,34 @@ fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
         "ACCO description missing or incomplete"
     );
     let mut meta = BTreeMap::new();
+    let mut detail_locations: Option<Vec<String>> = None;
     for item in doc.select(&sel(".job_meta_data .meta_data .row")) {
         let label = text(
             item.select(&sel("strong"))
                 .next()
                 .context("ACCO field label")?,
         );
+        if label == "Available Locations:" || label == "Location:" {
+            let locations = if label == "Available Locations:" {
+                item.select(&sel(".job-location-list > li"))
+                    .map(text)
+                    .collect::<Vec<_>>()
+            } else {
+                vec![text(
+                    item.select(&sel(".num"))
+                        .next()
+                        .context("ACCO location value")?,
+                )]
+            };
+            ensure!(
+                detail_locations.is_none()
+                    && !locations.is_empty()
+                    && locations.iter().all(|l| !l.is_empty()),
+                "ACCO duplicate or empty locations"
+            );
+            detail_locations = Some(locations);
+            continue;
+        }
         let val = text(
             item.select(&sel(".num"))
                 .next()
@@ -208,6 +230,13 @@ fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
             "ACCO duplicate or empty field"
         );
     }
+    let locations = detail_locations.context("ACCO location missing")?;
+    let dloc: BTreeSet<_> = locations.iter().collect();
+    let lloc: BTreeSet<_> = row.locations.iter().collect();
+    ensure!(
+        dloc.len() == locations.len() && lloc.len() == row.locations.len() && dloc == lloc,
+        "ACCO detail locations disagree with list"
+    );
     let id = meta
         .get("Job Identification:")
         .context("ACCO missing Oracle requisition")?;
@@ -217,17 +246,13 @@ fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
     );
     let category = meta.get("Job Category:").context("ACCO category missing")?;
     let posted = parse_date(meta.get("Posted Date:").context("ACCO date missing")?)?;
-    let location = meta.get("Location:").context("ACCO location missing")?;
     ensure!(
-        category.eq_ignore_ascii_case(&row.category)
-            && posted == row.posted
-            && location.contains(FULL_PLACE),
-        "ACCO detail disagrees with listing scope/category/date: {} / {} vs {} / {} / {}",
+        category.eq_ignore_ascii_case(&row.category) && posted == row.posted,
+        "ACCO detail disagrees with listing scope/category/date: {} / {} vs {} / {}",
         row.category,
         row.posted,
         category,
-        posted,
-        location
+        posted
     );
     let mut apply_urls = BTreeSet::new();
     for a in doc.select(&sel(".job_meta_data a[href], .entry a[href]")) {
@@ -257,7 +282,7 @@ fn detail(row: &Row, final_url: &Url, html: &str) -> Result<JobDraft> {
         company: "ACCO Engineered Systems".into(),
         title: row.title.clone(),
         description,
-        location: Some(row.locations.join("; ")),
+        location: Some(locations.join("; ")),
         remote: None,
         department: Some(category.clone()),
         employment_type: meta.get("Job Schedule:").cloned(),
@@ -347,6 +372,12 @@ mod tests {
         let j = detail(r, &r.url, &h).unwrap();
         assert_eq!(j.external_id, "7154");
         assert_eq!(j.location.as_deref(), Some(FULL_PLACE));
+        let mut multi = r.clone();
+        multi.locations.push("Concord, CA, United States".into());
+        let mh = h.replace("<strong>Location:</strong><span class=\"num\">Pasadena, CA, United States</span>", "<strong>Available Locations:</strong><ul class=\"job-location-list\"><li>Pasadena, CA, United States</li><li>Concord, CA, United States</li></ul>");
+        assert!(detail(&multi, &r.url, &mh).is_ok());
+        assert!(detail(r, &r.url, &mh).is_err());
+
         assert!(detail(r, &r.url, &h.replace(">IT</span>", ">It</span>")).is_ok());
         for invalid in [
             h.replace("7154/apply", "9999/apply"),
@@ -410,6 +441,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(j.external_id, "7154");
+        if let Ok(multi) = std::fs::read_to_string(dir.join("acco_multi.html")) {
+            let row = rows
+                .iter()
+                .find(|r| r.url.path() == "/jobs/supervisor-virtual-construction-hydronics/")
+                .unwrap();
+            let parsed = detail(row, &row.url, &multi).unwrap();
+            assert_eq!(parsed.external_id, "6844");
+            assert_eq!(row.locations.len(), 22);
+        }
         println!(
             "ACCO {} unique public listing links; one detail {} matched",
             rows.len(),
